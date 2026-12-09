@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { CircleCheck, Clock3, Coins } from 'lucide-react';
 import type { Client } from '../../types';
 import { useData } from '../../contexto/DataContext';
 import { ApiError } from '../../lib/api';
@@ -41,7 +42,7 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
   const [pending, setPending] = useState<FinancialOperation | null>(null);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); window.scrollTo(0,0); }, [step, creating]);
+  useLayoutEffect(() => { heading.current?.focus(); heading.current?.closest('.v3-mobile')?.scrollTo(0,0); }, [step, creating]);
   const item = items[index];
   function edit(value: Partial<typeof item>) { setItems(items.map((old,i) => i === index ? { ...old, ...value } : old)); }
   const total = items.reduce((sum,i) => sum + itemTotal(i), 0);
@@ -74,17 +75,17 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
         observation: methodText, ...(sale ? { receivedCents: received, items: items.map(i => ({ productName: i.name.trim(), productCode: i.code, quantity: i.quantity, unitCents: money(i.price) })) } : { amountCents: received, allowCredit: excess && credit }) };
       setPending(operation);
       const result = await commitOperation(operation);
-      onDone((sale ? 'Venda registrada' : 'Recebimento registrado') + ' para ' + client.fullName + '. ' + (result.balanceCents < 0 ? 'Crédito' : 'Saldo devedor') + ': ' + currency(Math.abs(result.balanceCents)) + '.');
+      onDone((sale ? 'Venda registrada' : 'Recebimento registrado') + ' para ' + client.fullName + '. ' + (result.balanceCents === 0 ? 'Tudo pago, nada devendo!' : (result.balanceCents < 0 ? 'Crédito' : 'Saldo devedor') + ': ' + currency(Math.abs(result.balanceCents)) + '.'));
     } catch (e) {
       if (e instanceof ApiError && [400,404,422].includes(e.status)) setPending(null);
       setError((e as Error).message);
     } finally { busy.current = false; setSaving(false); }
   }
   if (creating) return <ClientEditor onBack={() => setCreating(false)} onSaved={person => { rememberClients([person]); setCreating(false); select(person); setNotice('Cliente cadastrada.'); }}/>;
-  const next = (disabled = false) => <button className="v3-primary" disabled={disabled} onClick={() => { setNotice(''); setStep(step + 1); }}>Continuar ›</button>;
+  const next = (disabled = false) => <footer className="v3-footer"><button className="v3-primary" disabled={disabled} onClick={() => { setNotice(''); setStep(step + 1); }}>Continuar ›</button>{disabled && <small>{step === last-1 && !paid && sale ? 'Toque em uma opção para continuar' : 'Complete os dados para continuar'}</small>}</footer>;
   const titles = sale ? ['Para quem é a venda?', 'O que ela comprou?', 'Quantas e quanto custa?', 'A cliente já pagou?', 'Está tudo certo?'] : ['Quem pagou?', 'Quanto você recebeu?', 'Está tudo certo?'];
   const itemList = <div className="v3-card"><h3>Produtos da venda</h3>{items.map((i,n) => <div className="v3-line" key={n}><span>{i.quantity} × {i.name} <small>{currency(money(i.price))} cada</small></span><strong>{currency(itemTotal(i))}</strong>
-    {items.length > 1 && step === 3 && <button aria-label={'Corrigir ' + i.name} onClick={() => { setIndex(n); setStep(2); }}>Editar</button>}</div>)}<strong>Total da venda · {currency(total)}</strong></div>;
+    {items.length > 1 && step === 3 && <button aria-label={'Corrigir ' + i.name} onClick={() => { setIndex(n); setStep(2); }}>Editar</button>}</div>)}<strong className={total ? "v3-item-total" : "v3-item-total is-clear"}>Total da venda · {currency(total)}{!total && <small>Informe o valor do produto</small>}</strong></div>;
   return <>
     <header><button className="v3-back" disabled={saving || !!pending} onClick={back}>‹ Voltar</button><span>Passo {step} de {last}</span></header>
     <div className="v3-progress" aria-hidden="true">{Array.from({length:last},(_,i) => <i key={i} className={i < step ? 'filled' : ''}/>)}</div>
@@ -107,8 +108,12 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
       {next(items.some(i => !itemTotal(i) || !i.name.trim()) || total > MAX_CENTS)}
     </>}
     {step === last-1 && <>
-      <div className="v3-card">{sale ? 'Total da venda' : balance < 0 ? 'Crédito da cliente' : 'Saldo devedor'}<strong className="v3-total">{currency(sale ? total : Math.abs(balance))}</strong></div>
-      {sale && ['Pagou tudo','Pagou uma parte','Ainda não pagou'].map(p => <button key={p} aria-pressed={paid === p} onClick={() => setPaid(p)}>{p}</button>)}
+      <div className={'v3-card v3-amount' + (!sale && balance <= 0 ? ' is-clear' : '')}>{sale ? 'Total da venda' : balance < 0 ? 'Crédito da cliente' : 'Saldo devedor'}<strong className="v3-total">{dataError ? 'Indisponível' : currency(sale ? total : Math.abs(balance))}</strong>{!sale && !balance && !dataError && <b>Tudo pago, nada devendo!</b>}</div>
+      {sale && [
+        { label: 'Pagou tudo', detail: 'Recebi o valor inteiro', Icon: CircleCheck },
+        { label: 'Pagou uma parte', detail: 'Recebi uma entrada', Icon: Coins },
+        { label: 'Ainda não pagou', detail: 'Vai pagar depois', Icon: Clock3 }
+      ].map(({label, detail, Icon}) => <button className="v3-option" key={label} aria-label={label} aria-pressed={paid === label} onClick={() => setPaid(label)}><Icon/><span>{label}<small>{detail}</small></span></button>)}
       {(!sale || paid === 'Pagou uma parte') && <><label>Valor recebido (R$)<input inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setCredit(false); }}/></label>{!sale && balance > 0 && <button onClick={() => setAmount(decimal(balance).replace('.',','))}>Pagou tudo · {currency(balance)}</button>}</>}
       {excess && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)}/> Confirmo o excedente como crédito.</label>}
       {(!sale || paid && paid !== 'Ainda não pagou') && <><h3>Como ela pagou?</h3><div className="v3-row">{['Pix','Dinheiro','Cartão'].map(m => <button key={m} aria-pressed={method === m} onClick={() => setMethod(m)}>{m}</button>)}</div>
@@ -119,11 +124,11 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
     </>}
     {step === last && <>
       {sale && itemList}
-      <div className="v3-card"><p>{client?.fullName}</p><p>Recebido: <b>{currency(received)}</b></p>{methodText && <p>{methodText}</p>}
-        {sale ? <p>Pendente desta venda: <b>{currency(total-received)}</b></p> : <p>{balance-received < 0 ? 'Crédito após recebimento' : 'Saldo restante'}: <b>{currency(Math.abs(balance-received))}</b></p>}</div>
+      <div className="v3-card v3-receipt"><p>{client?.fullName}</p><p className="v3-paid">Recebido: <b>{currency(received)}</b></p>{methodText && <p>{methodText}</p>}
+        {sale ? <p className={total === received ? 'v3-paid' : 'v3-due'}>{total === received ? 'Venda paga' : 'Fica devendo'}: <b>{currency(total-received)}</b></p> : <p className={balance <= received ? 'v3-paid' : 'v3-due'}>{balance-received < 0 ? 'Crédito após recebimento' : 'Saldo restante'}: <b>{currency(Math.abs(balance-received))}</b></p>}{!sale && balance === received && <b className="v3-income">Tudo pago, nada devendo!</b>}</div>
       {error && <p role="alert">{error}</p>}
-      <button className="v3-primary" disabled={saving || !!dataError} onClick={confirm}>{saving ? 'Registrando…' : pending ? 'Verificar confirmação' : sale ? 'Confirmar venda' : 'Confirmar recebimento'}</button>
-      <button disabled={saving || !!pending} onClick={back}>Corrigir alguma coisa</button>
+      <footer className="v3-footer"><button className="v3-primary" disabled={saving || !!dataError} onClick={confirm}>{saving ? 'Registrando…' : pending ? 'Verificar confirmação' : sale ? 'Confirmar venda' : 'Confirmar recebimento'}</button>
+      <button disabled={saving || !!pending} onClick={back}>Corrigir alguma coisa</button></footer>
     </>}
     {dataError && <p role="alert">{dataError} <button onClick={() => void refreshData().catch(() => {})}>Atualizar registros</button></p>}
   </>;

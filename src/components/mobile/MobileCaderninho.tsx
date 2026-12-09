@@ -4,8 +4,8 @@ import { ChatFrame } from './ChatFrame';
 import { useData } from '../../contexto/DataContext';
 import { apiFetch, ApiError } from '../../lib/api';
 import { readPending } from '../../lib/pending-operation';
-import { clientBalance, currency, type FinancialOperation } from '../../lib/finance';
-import { clientFields, followUp, clientSummary, searchReply, resumeClient, transition, type Action, type ClientData, type ClientRequest, type Reply, type Snapshot, type State } from '../../lib/mobile-conversation';
+import { clientBalance, type FinancialOperation } from '../../lib/finance';
+import { formatBalance, clientFields, followUp, clientSummary, searchReply, resumeClient, transition, type Action, type ClientData, type ClientRequest, type Reply, type Snapshot, type State } from '../../lib/mobile-conversation';
 import { normalize } from '../../lib/conversation';
 import { ClientForm } from '../forms/ClientForm';
 import { Modal } from '../common/Modal';
@@ -71,7 +71,6 @@ export default function MobileCaderninho({ onHome }: { onHome?: () => void }) {
     current.current = next; setReply(next); if (next.text) append(next.text, false, next.summary, tone);
   }
   const response = (state: State, text: string, choices: string[] = []): Reply => ({ state, text, choices });
-  const balanceLabel = (fresh: Snapshot, id: string) => { const balance = clientBalance(fresh.sales, fresh.payments, id); return `${balance >= 0 ? 'Saldo pendente' : 'Crédito'}: ${currency(Math.abs(balance))}`; };
   async function backup() {
     const result = await (await apiFetch('/api/backup')).json();
     if (!result.fingerprint || !['clients', 'sales', 'payments'].every(key => Array.isArray(result.data?.[key]) && result.data[key].length === result.counts?.[key])) throw new Error('Não consegui verificar um backup completo. Nenhum dado será substituído.');
@@ -162,7 +161,7 @@ export default function MobileCaderninho({ onHome }: { onHome?: () => void }) {
       apply(response({ type: 'pendingFinancial', operation }, 'Conferindo sua confirmação…'));
       try {
         const result = await commitOperation(operation); setFinancialRevision(n => n + 1); const name = data.clients.find(c => c.id === result.clientId)?.fullName ?? 'Cliente';
-        apply(followUp(operation.clientId, `${result.replayed ? 'Já estava salvo; não dupliquei.' : operation.kind.startsWith('delete_') ? 'Lançamento excluído.' : operation.kind.startsWith('edit_') ? 'Lançamento atualizado.' : 'Anotado com carinho!'}\n${name}\n${result.balanceCents >= 0 ? 'Saldo pendente' : 'Crédito'}: ${currency(Math.abs(result.balanceCents))}`), 'success');
+        apply(followUp(operation.clientId, `${result.replayed ? 'Já estava salvo; não dupliquei.' : operation.kind.startsWith('delete_') ? 'Lançamento excluído.' : operation.kind.startsWith('edit_') ? 'Lançamento atualizado.' : 'Anotado com carinho!'}\n${name}\n${formatBalance(result.balanceCents)}`), 'success');
       } catch (e) {
         if (e instanceof ApiError && [400, 404, 422].includes(e.status) && draft) apply({ ...transition(before, 'Corrigir', snapshot()), text: `${e.message}\nO que devo corrigir?` });
         else apply(response({ type: 'pendingFinancial', operation }, 'A confirmação foi enviada, mas não consegui comprovar o resultado. Vou usar o mesmo identificador, sem duplicar. Não comece outra operação ainda.', ['Verificar resultado']));
@@ -198,7 +197,7 @@ export default function MobileCaderninho({ onHome }: { onHome?: () => void }) {
       const state = action.state; sessionStorage.setItem(restoreKey, JSON.stringify({ hash: state.hash, restoreId: state.restoreId })); apply(response({ ...state, attempted: true }, 'Conferindo a restauração…'));
       try {
         await apiFetch('/api/backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: state.data, restoreId: state.restoreId, backupFingerprint: state.fingerprint, confirmed: true }) });
-        sessionStorage.removeItem(restoreKey); setFinancialRevision(n => n + 1); const fresh = await refreshData(); apply(response({ type: 'idle' }, `Restauração concluída. Usuários foram preservados.\n${fresh.clients.map(c => `${c.fullName}: ${balanceLabel(fresh, c.id)}`).join('\n') || 'Não há clientes no arquivo.'}`));
+        sessionStorage.removeItem(restoreKey); setFinancialRevision(n => n + 1); const fresh = await refreshData(); apply(response({ type: 'idle' }, `Restauração concluída. Usuários foram preservados.\n${fresh.clients.map(c => `${c.fullName}: ${formatBalance(clientBalance(fresh.sales, fresh.payments, c.id))}`).join('\n') || 'Não há clientes no arquivo.'}`));
       } catch (e) {
         if (e instanceof ApiError && [400, 404, 409, 422].includes(e.status)) { sessionStorage.removeItem(restoreKey); apply(response({ type: 'idle' }, `Restauração recusada pelo servidor: ${e.message}\nConsulte os registros e comece uma nova conversa de restauração se necessário.`)); }
         else apply(response({ ...state, attempted: true }, `${e instanceof Error ? e.message : 'Não consegui comprovar o resultado.'}\nVou usar a mesma confirmação para verificar.`, ['Verificar resultado']));

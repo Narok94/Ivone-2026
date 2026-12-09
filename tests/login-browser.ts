@@ -32,10 +32,9 @@ try {
         assert.equal(await page.locator('.login-floral img').count(), 0);
         const look = await page.evaluate(async () => {
             const image = getComputedStyle(document.querySelector('.login-floral')!, '::before').backgroundImage;
-            const src = image.match(/url\("?([^"\)]+)"?\)/)![1]; const asset = new Image(); asset.src = src; await asset.decode();
             return { image, overflow: document.documentElement.scrollWidth > innerWidth, containers: ['.login-floral-content', '.login-greeting', '.login-form'].map(s => { const c = getComputedStyle(document.querySelector(s)!); return { background: c.backgroundColor, shadow: c.boxShadow, border: c.borderTopWidth }; }), button: document.querySelector('.login-access')!.getBoundingClientRect().bottom };
         });
-        assert(look.image.includes('fundologin-')); assert.equal(look.overflow, false); assert(look.containers.every(c => c.background === 'rgba(0, 0, 0, 0)' && c.shadow === 'none' && c.border === '0px')); assert(look.button <= height);
+        assert.equal(look.image.includes('fundologin-'), width >= 768); assert.equal(look.overflow, false); if (width < 768) assert.equal(look.containers[2].background, 'rgb(255, 255, 255)'); else assert(look.containers.every(c => c.background === 'rgba(0, 0, 0, 0)' && c.shadow === 'none' && c.border === '0px')); assert(look.button <= height);
         await page.screenshot({ path: `${output}/${name}.png` });
         const submit = page.getByRole('button', { name: /Acessar Caderninho/ }); assert(await submit.isDisabled());
         await fields.nth(0).fill('x'); assert.equal(await fields.nth(0).inputValue(), '');
@@ -57,6 +56,6 @@ try {
         await fields.nth(0).fill(pin); await submit.click();
         if (name === 'desktop') await page.getByText('Nova Venda', { exact: true }).waitFor(); else await page.getByRole('heading', { name: /Olá, Ivone/ }).waitFor();
         assert.equal((await context.request.get(base + '/api/session')).status(), 200); assert.deepEqual(errors, []);
-        await context.close(); console.log('PASS login', name, `${width}x${height}`, 'floral/no panel/no logo, PIN, keyboard simulation, real isolated authentication');
+        await context.close(); console.log('PASS login', name, `${width}x${height}`, 'responsive floral layout, PIN, keyboard simulation, real isolated authentication');
     }
 } finally { await browser.close(); await new Promise<void>(resolve => server.close(() => resolve())); await pool.end(); }

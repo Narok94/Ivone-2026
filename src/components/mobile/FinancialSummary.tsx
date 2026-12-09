@@ -8,8 +8,8 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common';
 import './financial-summary.css';
 
-export function FinancialSummary({ revision, canSelect, onSelect, onModalChange, home = false }: {
-  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void; home?: boolean;
+export function FinancialSummary({ revision, canSelect, onSelect, onModalChange, debtorCount, home = false }: {
+  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void; home?: boolean; debtorCount?: number;
 }) {
   const [overview, setOverview] = useState<FinancialOverview | null>(null);
   const [overviewError, setOverviewError] = useState(''); const [retry, setRetry] = useState(0);
@@ -52,15 +52,19 @@ export function FinancialSummary({ revision, canSelect, onSelect, onModalChange,
   }
   const value = (amount: number | undefined) => amount === undefined ? '—' : currency(amount);
   return <>
-    {home ? <section className="v3-card"><span>Total a receber</span><strong className="v3-total">{value(overview?.pendingCents)}</strong><button onClick={() => { setQuery(''); setOpen(true); }}>Quem está devendo ›</button>{overviewError && <button onClick={() => setRetry(n => n+1)}>{overviewError} Tentar novamente</button>}</section> : <section className="mobile-financial-summary" aria-label="Resumo financeiro">
+    {home ? <section className="v3-card v3-overview"><span>Total a receber das clientes</span>
+      <strong className={'v3-total' + (overview?.pendingCents === 0 ? ' v3-income' : '')}>{value(overview?.pendingCents)}</strong>
+      {overview?.pendingCents === 0 && <b className="v3-income">Tudo pago, nada devendo!</b>}
+      <div className="v3-metrics"><div><small>Vendido no mês</small><b>{value(overview?.salesCents)}</b></div><div><small>Já recebido</small><b>{value(overview?.receivedCents)}</b></div></div>
+      <button className="v3-debt" onClick={() => { setQuery(''); setOpen(true); }}>Quem está devendo <span>{debtorCount !== undefined && (debtorCount + (debtorCount === 1 ? ' cliente' : ' clientes'))} ›</span></button>{overviewError && <button onClick={() => setRetry(n => n+1)}>{overviewError} Tentar novamente</button>}</section> : <section className="mobile-financial-summary" aria-label="Resumo financeiro">
       <div className="mobile-financial-card" data-indicator="sales"><span><ShoppingBag size={14} aria-hidden="true" />Vendas do mês</span><strong>{value(overview?.salesCents)}</strong></div>
       <div className="mobile-financial-card" data-indicator="received"><span><HandCoins size={14} aria-hidden="true" />Recebido no mês</span><strong>{value(overview?.receivedCents)}</strong></div>
-      <button type="button" className="mobile-financial-card mobile-financial-pending" data-indicator="pending" aria-haspopup="dialog" onClick={() => { setQuery(''); setOpen(true); }}><span><Wallet size={14} aria-hidden="true" />Total a receber</span><strong>{value(overview?.pendingCents)}</strong></button>
+      <button type="button" className="mobile-financial-card mobile-financial-pending" data-indicator="pending" data-clear={overview?.pendingCents === 0} aria-haspopup="dialog" onClick={() => { setQuery(''); setOpen(true); }}><span><Wallet size={14} aria-hidden="true" />Total a receber</span><strong>{value(overview?.pendingCents)}</strong>{overview?.pendingCents === 0 && <small>Tudo pago!</small>}</button>
       {overviewError && <p role="status" className="mobile-summary-error">{overviewError} <button type="button" onClick={() => setRetry(n => n + 1)}>Tentar novamente</button></p>}
     </section>}
     {open && createPortal(<Modal isOpen clientMode onClose={() => { if (!selecting) setOpen(false); }} title="Clientes com saldo devedor" contentClassName="debtors-modal-panel">
       <div className="debtors-content">
-        <div className="debtors-total"><span>Total pendente · todo o histórico</span><strong>{value(page?.pendingCents ?? overview?.pendingCents)}</strong></div>
+        <div className="debtors-total" data-clear={(page?.pendingCents ?? overview?.pendingCents) === 0}><span>Total pendente · todo o histórico</span><strong>{value(page?.pendingCents ?? overview?.pendingCents)}</strong>{(page?.pendingCents ?? overview?.pendingCents) === 0 && <span>Tudo pago, nada devendo!</span>}</div>
         <label className="debtors-search"><Search size={18} aria-hidden="true" /><input aria-label="Buscar devedora por nome" type="search" maxLength={300} value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar pelo nome" /></label>
         <p className="debtors-sort">Maior dívida primeiro</p>
         {!canSelect && <p className="debtors-note">Conclua ou cancele a operação no chat para selecionar outra cliente.</p>}

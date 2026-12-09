@@ -75,7 +75,13 @@ export function parseChatSale(text: string, clients: Client[]): FinanceDraft {
   }
   return draft;
 }
-function balanceText(data: Snapshot, id: string) { const balance = clientBalance(data.sales, data.payments, id); return balance >= 0 ? `Saldo pendente: ${currency(balance)}` : `Crédito: ${currency(-balance)}`; }
+function balanceText(data: Snapshot, id: string) {
+  return formatBalance(clientBalance(data.sales, data.payments, id));
+}
+export function formatBalance(balance: number) {
+  if (balance === 0) return `Saldo: ${currency(0)} · Tudo pago, nada devendo!`;
+  return balance > 0 ? `Saldo pendente: ${currency(balance)}` : `Crédito: ${currency(-balance)}`;
+}
 export function clientSummary(data: ClientData) { return clientFields.map(([key, label]) => `${label[0].toUpperCase() + label.slice(1)}: ${data[key] || 'não informado'}`).join('\n'); }
 export function financialSummary(draft: FinanceDraft, data: Snapshot) {
   const v = draft.value; const name = data.clients.find(c => c.id === v.clientId)?.fullName ?? 'Cliente do registro';

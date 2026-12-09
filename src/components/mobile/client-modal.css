@@ -17,3 +17,10 @@
 .client-address-proposal button,.client-discard-confirm button{margin:8px 8px 0 0}
 @media(min-width:600px){.client-modal-panel{height:auto;max-height:100%}.client-form-grid{grid-template-columns:1fr 1fr}.client-modal-overlay{padding:24px}}
 @media(prefers-reduced-motion:reduce){.client-modal-overlay,.client-modal-panel{animation:none!important}.client-modal-form *{transition:none!important}}
+
+@media(max-width:767px) {
+  .client-modal-panel {background:#fff5f8;color:#4a1730}
+  .client-modal-heading {background:linear-gradient(120deg,#7c0d40,#8c1148)}
+  .client-modal-heading h2,.client-modal-heading button {color:white}
+  .debtors-list>button[data-client-id] {background:white}
+}

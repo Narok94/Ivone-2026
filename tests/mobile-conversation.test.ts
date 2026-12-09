@@ -25,7 +25,7 @@ test('balance queries and missing balance clients never offer registration or mu
     assert.equal(r.action?.type, 'searchClients'); if (r.action?.type === 'searchClients') assert.equal(r.action.query, 'Maria');
   }
   const r = transition({ type: 'idle', selectedClientId: maria.id }, 'Quanto falta pagar?', snapshot);
-  assert.match(r.text, /Saldo pendente/); assert.equal(r.action, undefined); assert.deepEqual(snapshot, before);
+  assert.match(r.text, /0,00 · Tudo pago, nada devendo!/); assert.equal(r.action, undefined); assert.deepEqual(snapshot, before);
 });
 
 test('client follow-up offers explicit navigation and exits clear context without touching history', () => {

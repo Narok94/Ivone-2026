@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="180" viewBox="0 0 220 180" fill="none" stroke="#ffd4ab" stroke-width="1.6" opacity=".22">
+  <defs><path id="petal" d="M0-6C-24-31-15-50-2-38C8-50 23-31 0-6Z"/><g id="flower"><use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="5"/></g></defs>
+  <path d="M236 160Q173 120 161 49M196 128Q159 116 138 91M182 107Q183 79 204 61M172 88Q142 79 130 56M206 139Q159 150 135 131Q176 130 206 139Z"/>
+  <use href="#flower" transform="translate(159 43) rotate(12)"/><use href="#flower" transform="translate(132 88) scale(.6)"/><use href="#flower" transform="translate(207 55) scale(.72)"/>
+</svg>

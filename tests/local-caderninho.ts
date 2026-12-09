@@ -55,7 +55,7 @@ try {
     await page.locator('.chat-header').hover(); await page.mouse.wheel(0, 2000);
     assert.equal(await page.evaluate(() => window.scrollY), 0); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.equal(await page.locator('.mobile-financial-card').count(), 3);
-    assert.match(await page.locator('body').evaluate(el => getComputedStyle(el, '::before').backgroundImage), /fundo/);
+    assert.match(await page.locator('body').evaluate(el => getComputedStyle(el, '::before').backgroundImage), /svg/);
     assert.equal(await page.locator('.chat-phone').evaluate(el => getComputedStyle(el).backgroundImage), 'none');
     await feed.evaluate(el => { el.scrollTop = 120; }); await page.waitForTimeout(50);
     await page.getByLabel('Mensagem', { exact: true }).focus();

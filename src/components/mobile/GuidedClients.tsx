@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Search, UserRoundPlus } from 'lucide-react';
 import type { Client } from '../../types';
+import { useData } from '../../contexto/DataContext';
+import { clientBalance, currency } from '../../lib/finance';
 import { apiFetch } from '../../lib/api';
 import { fieldValue } from '../../lib/client-fields';
 
 export function ClientPicker({ onSelect, onCreate }: { onSelect: (person: Client) => void; onCreate?: () => void }) {
+  const { sales, payments, dataError } = useData();
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<{ clients: Client[]; hasMore: boolean } | null>(null);
@@ -29,7 +32,10 @@ export function ClientPicker({ onSelect, onCreate }: { onSelect: (person: Client
     {onCreate && <button onClick={onCreate}><UserRoundPlus/> Cliente nova</button>}
     {error ? <p role="alert">{error} <button onClick={() => setRetry(n => n + 1)}>Tentar novamente</button></p> :
       query.trim().length === 1 ? <p>Digite mais uma letra para buscar.</p> : !page ? <p role="status">Buscando clientes…</p> : !page.clients.length && <p>Nenhuma cliente encontrada.</p>}
-    {page?.clients.map(person => <button key={person.id} onClick={() => onSelect(person)}><span className="v3-avatar">{person.fullName.slice(0,1)}</span><span>{person.fullName}{person.phone && <small>{person.phone}</small>}</span><ChevronRight className="v3-arrow"/></button>)}
+    {page?.clients.map(person => {
+      const balance = clientBalance(sales, payments, person.id);
+      return <button key={person.id} onClick={() => onSelect(person)}><span className="v3-avatar">{person.fullName.slice(0,1)}</span><span>{person.fullName}{person.phone && <small>{person.phone}</small>}</span>{!dataError && <small className={balance > 0 ? "v3-client-due" : "v3-client-clear"}>{balance > 0 ? currency(balance) : balance === 0 ? "Tudo pago" : "Crédito"}</small>}<ChevronRight size={16}/></button>;
+    })}
     <div className="v3-row">{offset > 0 && <button onClick={() => setOffset(offset - 8)}>Anterior</button>}{page?.hasMore && <button onClick={() => setOffset(offset + 8)}>Mais clientes</button>}</div>
   </>;
 }
@@ -70,6 +76,6 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
       <label>Telefone (opcional)<input type="tel" autoComplete="tel" value={phone} maxLength={25} onChange={e => setPhone(e.target.value)}/></label>
     </>}
     {error && <p role="alert">{error}</p>}
-    <button className="v3-primary" disabled={saving || !name.trim() || !Object.keys(changes).length} onClick={review ? save : check}>{saving ? 'Salvando…' : review ? 'Confirmar cadastro' : 'Revisar cadastro'}</button>
+    <footer className="v3-footer"><button className="v3-primary" disabled={saving || !name.trim() || !Object.keys(changes).length} onClick={review ? save : check}>{saving ? 'Salvando…' : review ? 'Confirmar cadastro' : 'Revisar cadastro'}</button>{!name.trim() && <small>Digite o nome para continuar</small>}</footer>
   </>;
 }

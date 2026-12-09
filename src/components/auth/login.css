@@ -1,6 +1,6 @@
 @font-face{font-family:'Login Dancing Script';src:url('../../assets/DancingScript.ttf') format('truetype');font-weight:400 700;font-style:normal;font-display:swap}
 .login-floral{position:fixed;inset:0;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;color:#674b4f;font-family:Inter,sans-serif;isolation:isolate;scroll-padding:20px}
-.login-floral::before{content:'';position:fixed;inset:0;z-index:-1;background:#f9d6d2 url('../../assets/fundologin.png') center/cover no-repeat;pointer-events:none}
+.login-floral::before{content:'';position:fixed;inset:0;z-index:-1;background:#f9d6d2 url('../../assets/fundologin.webp') center/cover no-repeat;pointer-events:none}
 .login-floral *{box-sizing:border-box}
 .login-floral-content{width:100%;min-height:100%;padding:calc(32.8svh + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center}
 .login-greeting h1{font-family:'Login Dancing Script',cursive;font-size:clamp(44px,10.8vw,64px);font-weight:600;line-height:1.15;margin:0;color:#b52259;white-space:nowrap}
@@ -29,3 +29,22 @@
 @media(max-height:480px){.login-floral-content{padding-top:calc(20px + env(safe-area-inset-top))}}
 @media(min-width:768px){.login-floral::before{background-position:center 65%}.login-floral-content{padding-top:calc(26svh + env(safe-area-inset-top))}}
 @media(prefers-reduced-motion:reduce){.login-access{transition:none}}
+
+.login-brand {display:none}
+@media(max-width:767px) {
+  .login-floral::before {background:#fff5f8}
+  .login-floral-content {padding:0 max(18px,env(safe-area-inset-right),env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom))}
+  .login-greeting {margin:0 calc(-1 * max(18px,env(safe-area-inset-right),env(safe-area-inset-left)));padding:calc(48px + env(safe-area-inset-top)) 20px 70px;background:url('../../assets/floral.svg?no-inline') right top/auto 240px no-repeat,linear-gradient(135deg,#620930,#8c1148 65%,#af1c59)}
+  .login-brand {display:block;color:#ffdaad;font:italic bold 25px Georgia,serif;margin-bottom:18px}
+  .login-greeting h1 {color:white;font:italic bold 37px Georgia,serif}
+  .login-greeting p {color:#ffe0ee;font-size:18px}
+  .login-greeting br {display:none}
+  .login-form {position:relative;margin:-38px auto 0;width:min(100%,380px);background:white;border:1px solid #f3dbe5;box-shadow:0 14px 32px #78103e1c;padding:22px;border-radius:24px}
+  .login-heart-divider {display:none}
+  .login-pin-instruction {font-size:18px;font-weight:600;color:#4a1730}
+  .login-access {margin-top:18px;font-weight:700;font-size:17px;background:linear-gradient(120deg,#c21863,#7c0d40)}
+  .login-access:disabled {color:#75656f;background:#e7dee3;box-shadow:none}
+  .login-floral[data-keyboard=true] .login-floral-content {padding-top:0}
+  .login-floral[data-keyboard=true] .login-greeting {padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:44px}
+  .login-floral[data-keyboard=true] .login-brand {display:none}
+}

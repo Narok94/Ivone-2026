@@ -10,7 +10,7 @@ if (!address || typeof address === 'string') throw new Error('Porta indisponíve
 const engine = process.env.WEBKIT ? webkit : chromium;
 const browser = await engine.launch(process.env.WEBKIT ? {} : { channel: 'msedge' });
 try {
-  const context = await browser.newContext(devices[process.env.WEBKIT ? 'iPhone 13' : 'Pixel 7']);
+  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width:393, height:852 }, deviceScaleFactor:1, timezoneId:'America/Sao_Paulo' });
   const page = await context.newPage();
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   const errors: string[] = [];
@@ -25,42 +25,70 @@ try {
   await page.setViewportSize({width:320,height:568});
   await noOverflow();
   mkdirSync('test-results/guided', {recursive:true});
-  await page.screenshot({path:'test-results/guided/inicio.png', fullPage:true});
-  await click('Nova venda'); await click('Cliente nova');
-  await fill('Nome completo','Cliente de integração'); await fill('Telefone (opcional)','11912345678');
+  await page.setViewportSize({width:393,height:852});
+  const capture = async (name: string) => {
+    await noOverflow();
+    assert.ok(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.screenshot({path:'test-results/guided/' + name + '.png'});
+  };
+  await click('Nova venda'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('venda-1'); await click('Cliente nova');
+  await fill('Nome completo','Ana Martins'); await fill('Telefone (opcional)','11912345678');
   await click('Revisar cadastro'); await click('Confirmar cadastro');
-  await fill('Nome do produto','Produto A'); await next();
-  await click('Aumentar quantidade'); await fill('Valor unitário (R$)','15,01');
-  await click('＋ Adicionar outro produto'); await fill('Nome do produto','Produto B'); await next();
+  await fill('Nome do produto','Perfume floral'); await capture('venda-2'); await next();
+  await click('Aumentar quantidade'); await fill('Valor unitário (R$)','15,01'); await capture('venda-3');
+  const keyboardLayout = await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable:true, value:420 });
+    try {
+      viewport.dispatchEvent(new Event('resize'));
+      const field = document.activeElement!.getBoundingClientRect();
+      const footer = document.querySelector('.v3-footer')!.getBoundingClientRect();
+      return field.top >= 0 && field.bottom <= footer.top && footer.bottom <= 421;
+    } finally {
+      Reflect.deleteProperty(viewport, 'height');
+      viewport.dispatchEvent(new Event('resize'));
+    }
+  });
+  assert.ok(keyboardLayout, 'O teclado deve deixar o valor e o botão visíveis.');
+  await click('＋ Adicionar outro produto'); await fill('Nome do produto','Creme de mãos'); await next();
   await fill('Valor unitário (R$)','20'); await next();
-  await click('Pagou uma parte'); await fill('Valor recebido (R$)','10'); await click('Cartão'); await click('3x'); await next();
+  await click('Pagou uma parte'); await fill('Valor recebido (R$)','10'); await click('Cartão'); await click('3x'); await capture('venda-4'); await next();
   const review = await page.locator('main').innerText();
-  for (const pattern of [/50,02/, /40,02/, /3,34/, /3,33/, /Produto A/, /Produto B/]) assert.match(review,pattern);
+  for (const pattern of [/50,02/, /40,02/, /3,34/, /3,33/, /Perfume floral/, /Creme de mãos/]) assert.match(review,pattern);
   await click('Corrigir alguma coisa'); await next(); await noOverflow();
-  await page.screenshot({path:'test-results/guided/resumo.png',fullPage:true});
+  await capture('venda-5');
   await page.getByRole('button',{name:'Confirmar venda'}).dblclick();
   await page.getByRole('status').filter({hasText:'Venda registrada'}).waitFor();
-  const client = (await pool.query("SELECT * FROM clientes WHERE full_name='Cliente de integração'")).rows[0];
+  const client = (await pool.query("SELECT * FROM clientes WHERE full_name='Ana Martins'")).rows[0];
   const ledger = async () => (await pool.query('SELECT (SELECT COUNT(*)::int FROM vendas WHERE client_id=$1) AS vendas,(SELECT COUNT(*)::int FROM pagamentos WHERE client_id=$1) AS pagamentos,(SELECT SUM(amount)::text FROM pagamentos WHERE client_id=$1) AS recebido',[client.id])).rows[0];
   assert.deepEqual(await ledger(), { vendas:2,pagamentos:1,recebido:'10.00' });
-  await click('Clientes'); await fill('Buscar pelo nome','integração'); await page.getByRole('button',{name:/Cliente de integração/}).click();
-  await click('Editar cadastro'); await fill('Nome completo','Cliente revisada');
+  await page.getByText('1 cliente ›').waitFor();
+
+  await click('Recebimento'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('recebimento-1'); await click('‹ Voltar');
+  await page.getByText('1 cliente ›').waitFor(); await capture('inicio');
+  await click('Conversar com o Caderninho'); await page.getByLabel('Mensagem', {exact:true}).waitFor(); await page.screenshot({path:'test-results/guided/chat.png'});
+  await page.goto('http://127.0.0.1:' + address.port);
+  await click('Clientes'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('clientes'); await fill('Buscar pelo nome','Martins'); await page.getByRole('button',{name:/Ana Martins/}).click();
+  await capture('ficha'); await click('Editar cadastro'); await fill('Nome completo','Ana Ferreira');
   await pool.query("UPDATE clientes SET cpf='12345678900',street='Rua de teste',phone='11987654321',city='São Paulo' WHERE id=$1",[client.id]);
   const before = (await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0];
   await click('Revisar cadastro'); await click('Confirmar cadastro'); await page.getByText('Cadastro atualizado.').waitFor();
-  assert.deepEqual((await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0],{...before,full_name:'Cliente revisada'});
-  await click('Recebimento'); await page.getByRole('button',{name:/Pagou tudo/}).click(); await click('Cartão'); await click('3x'); await next();
+  assert.deepEqual((await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0],{...before,full_name:'Ana Ferreira'});
+  await click('Recebimento'); await page.getByRole('button',{name:/Pagou tudo/}).click(); await click('Cartão'); await click('3x'); await capture('recebimento-2'); await next(); await capture('recebimento-3');
   assert.match(await page.locator('main').innerText(),/Saldo restante:.*0,00/);
   await click('Confirmar recebimento'); await page.getByRole('status').filter({hasText:'Recebimento registrado'}).waitFor();
   assert.deepEqual(await ledger(),{vendas:2,pagamentos:2,recebido:'50.02'});
-  await click('Nova venda'); await fill('Buscar pelo nome','revisada'); await page.getByRole('button',{name:/Cliente revisada/}).click();
-  await click('Produto A'); await next(); assert.equal(await page.getByLabel('Valor unitário (R$)').inputValue(),'15,01');
+  await click('Nova venda'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
+  await click('Perfume floral'); await next(); assert.equal(await page.getByLabel('Valor unitário (R$)').inputValue(),'15,01');
   await next(); await click('Pagou tudo'); await click('Pix'); await next(); await click('Confirmar venda');
   await page.getByRole('status').filter({hasText:'Venda registrada'}).waitFor();
   assert.deepEqual(await ledger(),{vendas:3,pagamentos:3,recebido:'65.03'});
-  await click('Extratos'); await fill('Buscar pelo nome','revisada'); await page.getByRole('button',{name:/Cliente revisada/}).click();
+  await click('Extratos'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
   assert.equal(await page.locator('article').count(),6);
-  await noOverflow(); assert.deepEqual(errors,[]);
+  assert.doesNotMatch(await page.locator('article:not(.payment)').allTextContents().then(rows => rows.join(' ')), /Pix|Cartão|Dinheiro/);
+  assert.match(await page.locator('article.payment').allTextContents().then(rows => rows.join(' ')), /Cartão em 3x/);
+  await page.getByText('Tudo pago, nada devendo!', {exact:true}).waitFor();
+  await capture('extrato'); assert.deepEqual(errors,[]);
   console.log('PASS venda múltipla, integral e parcial, cartão, recebimento, centavos, cadastro, edição concorrente e extrato.');
 } finally {
   await browser.close();

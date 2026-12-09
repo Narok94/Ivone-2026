@@ -39,7 +39,7 @@ export const Login: FC = () => {
     };
     return <main className="login-floral" data-keyboard={viewport?.keyboard || undefined} style={viewport ? { height: viewport.height, top: viewport.top } : undefined}>
         <div className="login-floral-content">
-            <header className="login-greeting"><h1>Olá, Ivone! <span aria-hidden="true">🌸</span></h1><p>Seu caderninho digital<br />está pronto.</p></header>
+            <header className="login-greeting"><span className="login-brand">Passione Beleza</span><h1>Olá, Ivone! <span aria-hidden="true">🌸</span></h1><p>Seu caderninho digital <br />está pronto.</p></header>
             <form className="login-form" onSubmit={handleSubmit} aria-label="Acessar Caderninho">
                 <div className="login-heart-divider" aria-hidden="true"><span /><HeartIcon fill="currentColor" /><span /></div>
                 <p id="login-pin-instruction" className="login-pin-instruction">Digite seu PIN para acessar<br />seus registros de vendas.</p>

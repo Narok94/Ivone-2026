@@ -21,3 +21,9 @@
 .debtors-list button:disabled{opacity:.55;cursor:default}.debtors-list p{margin:8px 0;font-size:14px;line-height:1.5}.debtors-error{color:#a3313f}
 .debtors-actions{flex:none;display:flex;justify-content:flex-end}.debtors-content button:focus-visible{outline:2px solid #853b55;outline-offset:2px}
 @media(max-height:550px){.mobile-financial-card{padding:5px 7px}.mobile-financial-card>span{min-height:0}.debtors-content{gap:6px}.debtors-total{padding:6px 12px}.debtors-total strong{font-size:20px}}
+
+.mobile-financial-summary {padding-top:8px}
+.mobile-financial-card[data-indicator=sales] {background:#ffe6ef;color:#7c0d40}
+.mobile-financial-card[data-indicator=received],.mobile-financial-card[data-clear=true],.debtors-total[data-clear=true] {background:#d9f6e7;color:#075c3d}
+.debtors-total[data-clear=true] strong {color:inherit}
+.mobile-financial-card>span {font-size:12px}
