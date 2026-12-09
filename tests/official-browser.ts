@@ -101,6 +101,7 @@ try {
   }
   await pool.reset(); const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, hasTouch: true, timezoneId: 'America/Sao_Paulo', extraHTTPHeaders: { 'X-Forwarded-For': '192.0.2.99' }, acceptDownloads: true }); const page = await context.newPage();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message)); await page.goto(base); await login(page); await page.getByText('Nova Venda', { exact: true }).waitFor(); assert.equal(await page.locator('.chat-demo').count(), 0);
+  assert.equal(await page.locator('.iv-panel .iv-empty').count(), 3);
   await page.getByText('Nova Venda', { exact: true }).click(); await page.locator('#client-select-button').click(); await page.getByRole('option', { name: 'Jessica', exact: true }).click();
   await page.getByLabel(/Qual o produto/).fill('Perfume'); await page.getByLabel('Preço por unidade 1', { exact: true }).fill('150.15'); await page.getByRole('button', { name: /Adicionar mais um produto/ }).click(); await page.getByLabel(/Qual o produto/).nth(1).fill('Hidratante'); await page.getByLabel(/Quantos/).nth(1).fill('2'); await page.getByLabel('Preço por unidade 2', { exact: true }).fill('40.20');
   page.once('dialog', dialog => dialog.dismiss()); await page.getByRole('button', { name: /Colocar no Caderninho/ }).click(); assert.deepEqual(await counts(), { sales: 0, payments: 0, operations: 0 });
@@ -116,14 +117,21 @@ try {
       await page.getByRole('heading', { name: /Cadastrar Novo Cliente/ }).waitFor();
     }
   }
-  await page.getByRole('button', { name: 'Visão Geral' }).click();
-  assert.equal(await page.locator('.iv-panel li').count(), 3);
-  assert.equal(await page.locator('.iv-ring strong').innerText(), '21,7%');
+  await page.getByRole('button', { name: 'Início', exact: true }).click();
+  const panels = page.locator('.iv-panel');
+  assert.equal(await panels.nth(0).locator('li').count(), 2);
+  assert.match(await panels.nth(1).locator('li').first().innerText(), /Hidratante[\s\S]*2 unidades/);
+  assert.match(await panels.nth(2).locator('li').first().innerText(), /Jessica[\s\S]*230,55/);
   await page.getByRole('button', { name: 'Ver todas' }).click();
-  await page.getByRole('heading', { name: /Seu Caderninho/ }).waitFor();
-  await page.getByRole('button', { name: 'Visão Geral' }).click();
-  await page.setViewportSize({ width: 1672, height: 941 });
-  await page.screenshot({ path: `${output}/desktop.png` });
+  await page.getByRole('cell', { name: 'Jessica', exact: true }).first().waitFor();
+  await page.getByRole('button', { name: 'Início', exact: true }).click();
+  for (const [width, height] of [[1366,768],[1920,1080],[2560,1440]]) {
+    await page.setViewportSize({width, height});
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.ok(await page.locator('.iv-secondary').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+    await page.screenshot({ path: `${output}/passione-${width}.png` });
+  }
   await page.goto(base); await page.getByTitle('Configurações', { exact: true }).click(); const downloadEvent = page.waitForEvent('download'); await page.getByText('Realizar Backup', { exact: true }).click(); const download = await downloadEvent; await download.saveAs(`${output}/backup-fixture.json`);
   await page.goto(base + '/?modo=gestao'); await page.setViewportSize({ width: 393, height: 852 }); await page.reload(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); assert.equal(await page.locator('nav').count(), 0); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
   assert.deepEqual(errors, []); console.log('PASS desktop: multi-item atomic sale, explicit cancel, partial receipt, exact cents, stale edit/client regression, clients/reports/history/settings/backup and shared mobile data'); await context.close();

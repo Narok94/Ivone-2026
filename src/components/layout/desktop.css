@@ -1,111 +1,98 @@
+@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource-variable/playfair-display/wght.css";
+@import "@fontsource-variable/playfair-display/wght-italic.css";
+
 .iv-desktop {
-    --side: clamp(170px, 14vw, 218px);
-    --pad: clamp(16px, 2.5vh, 26px);
-    --wine: #921443;
-    --ink: #241c26;
-    --surface: #fffdfd;
-    --blush: #fcf3f5;
-    --line: #e7d9de;
-    background: linear-gradient(120deg, var(--surface), #fff9fb 65%, var(--surface));
-    min-height: 100vh;
-    color: var(--ink);
+    --side: clamp(176px, 15vw, 245px);
+    --pad: clamp(18px, 2vw, 34px);
+    --wine: #8b1538;
+    --ink: #2a2227;
+    --muted: #625c60;
+    --surface: #fff;
+    --ground: #fafafa;
+    --line: #e5dfe1;
+    min-height: 100vh; background: var(--ground); color: var(--ink);
+    font-family: 'DM Sans Variable', sans-serif; font-weight: 400;
 }
-.iv-content { position: relative; isolation: isolate; margin-left: var(--side); padding: var(--pad); min-height: 100vh; }
-.iv-content::after, .iv-sidebar::after {
-    content: ''; position: absolute; z-index: -1; pointer-events: none; bottom: 0; right: 0;
-    width: 42%; height: 90px;
-    background: radial-gradient(ellipse at 83% 180%, #fae9ee 0 57%, #dea0b4 58%, transparent 59%);
-}
+.iv-content { margin-left: var(--side); padding: var(--pad); }
+.iv-header, .iv-content main { max-width: 1540px; margin-inline: auto; }
 .iv-sidebar {
-    position: fixed; inset: 0 auto 0 0; z-index: 10; isolation: isolate;
-    display: flex; flex-direction: column; width: var(--side); padding: 14px 1vw 24px;
-    border-right: 1px solid var(--line); background: linear-gradient(155deg, var(--surface), var(--blush));
-    overflow-y: auto;
+    position: fixed; inset: 0 auto 0 0; z-index: 10; overflow-y: auto;
+    width: var(--side); padding: 20px 12px; background: var(--surface); border-right: 1px solid var(--line);
 }
-.iv-sidebar::after { bottom: 9%; width: 100%; height: 100px; opacity: .52; }
-.iv-logo { width: 82%; height: clamp(88px, 13vh, 126px); object-fit: contain; margin: 0 auto clamp(14px, 2vh, 22px); }
+.iv-brand { display: block; width: 79%; margin: 0 auto clamp(22px, 4vh, 42px); }
 .iv-sidebar nav { display: grid; gap: 5px; }
-.iv-sidebar nav button, .iv-settings > button, .iv-header button, .iv-date, .iv-actions button, .iv-panel header, .iv-panel h2, .iv-panel header button {
-    display: flex; align-items: center; gap: .7em;
+.iv-sidebar nav button, .iv-settings > button, .iv-header button, .iv-date, .iv-shortcuts button, .iv-panel h2, .iv-secondary button {
+    display: flex; gap: .7em; align-items: center;
 }
-.iv-sidebar nav button, .iv-settings > button { padding: .58em 1em; border-radius: 40px; font-size: clamp(15px, 1.15vw, 18px); text-align: left; }
+.iv-sidebar nav button, .iv-settings > button {
+    width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; font-weight: 500;
+}
+.iv-sidebar nav svg, .iv-settings > button svg { width: 22px; flex: none; }
 .iv-desktop button { cursor: pointer; }
-.iv-desktop button:focus-visible { outline: 3px solid #ae5171; outline-offset: 2px; }
-.iv-sidebar nav svg, .iv-settings > button svg { width: 1.35em; height: 1.35em; color: var(--wine); }
-.iv-sidebar nav button:not([aria-current]):hover, .iv-settings > button:hover { background: var(--blush); }
-.iv-sidebar nav [aria-current=page], .iv-actions button:first-child, .iv-profile {
-    background: linear-gradient(145deg, #be4d74, #8e1743); color: white; font-weight: 700;
-}
-.iv-sidebar nav [aria-current=page] svg { color: white; }
-.iv-settings { margin-top: auto; position: relative; padding-top: 14px; }
-.iv-settings > button { font-size: clamp(14px, 1vw, 16px); }
-.iv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: clamp(16px, 2vh, 22px); }
-.iv-header h1 { font-size: clamp(28px, 3.8vh, 38px); font-weight: 730; line-height: 1.16; letter-spacing: -.04em; }
-.iv-header h1 em { font-style: normal; color: var(--wine); }
-.iv-header p { margin-top: 4px; font-size: clamp(16px, 1.2vw, 19px); }
-.iv-account { display: flex; gap: 14px; align-items: center; }
-.iv-date, .iv-profile, .iv-header > button { border: 1px solid var(--line); border-radius: 40px; padding: 10px 16px; }
-.iv-date { background: var(--surface); white-space: nowrap; text-transform: capitalize; }
-.iv-profile { padding: 12px; }
-.iv-overview { display: grid; gap: var(--pad); }
-.iv-metrics, .iv-actions, .iv-panels { display: grid; gap: clamp(12px, 1.1vw, 18px); }
-.iv-metrics { grid-template-columns: repeat(4, minmax(0,1fr)); }
-.iv-metrics button, .iv-panel {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 21px;
-    box-shadow: 0 6px 20px #70122f08;
+.iv-desktop button:focus-visible { outline: 3px solid #b85173; outline-offset: 2px; }
+.iv-sidebar nav button:not([aria-current]):hover, .iv-settings > button:hover { background: var(--ground); }
+.iv-sidebar nav [aria-current=page], .iv-profile { background: #8b1538; color: #fff; }
+.iv-settings { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.iv-settings > div { position: fixed; top: min(44vh, 360px); left: max(8px, calc(var(--side) - 10px)); bottom: auto; }
+.iv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: clamp(20px, 3vh, 36px); }
+.iv-header h1 { font: 600 clamp(35px, 3.4vw, 56px)/1.14 'Playfair Display Variable', Georgia, serif; letter-spacing: -.04em; }
+.iv-header h1 em, .iv-header h1 span { color: var(--wine); }
+.iv-header h1 span { font: 400 .8em 'DM Sans Variable', sans-serif; }
+.iv-header p { margin-top: 5px; color: var(--muted); font-size: clamp(16px, 1.25vw, 20px); }
+.iv-account { display: flex; align-items: center; gap: 12px; }
+.iv-date, .iv-profile, .iv-header > button { border: 1px solid var(--line); border-radius: 30px; padding: 9px 14px; }
+.iv-date { background: var(--surface); }
+.iv-date svg { color: var(--wine); }
+.iv-profile { padding: 10px; }
+.iv-overview { display: grid; gap: clamp(18px, 2.8vh, 32px); }
+.iv-metrics, .iv-shortcuts, .iv-panels { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(10px, 1vw, 18px); }
+.iv-metrics button, .iv-shortcuts button, .iv-panel {
+    min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 14px #33131e06;
 }
 .iv-metrics button {
-    --accent: #931341; --wash: #fce9f0; position: relative;
-    display: flex; align-items: center; gap: 1vw; text-align: left; padding: 12px clamp(12px, 1.2vw, 20px) 20px;
-    min-height: clamp(88px, 13vh, 118px); background: linear-gradient(160deg, var(--surface) 30%, color-mix(in srgb, var(--surface), var(--wash) 33%));
-    font-size: clamp(15px, 1.1vw, 18px);
+    --accent: var(--wine); --wash: #f9e4eb;
+    display: flex; align-items: center; gap: clamp(10px, 1.2vw, 20px); padding: clamp(14px, 1.35vw, 24px);
+    background: color-mix(in srgb, var(--wash) 25%, var(--surface)); text-align: left; font-size: clamp(16px,1.2vw,20px);
 }
-.iv-metrics button:nth-child(3), .iv-receipt { --accent: #197447; --wash: #e4f6e9; }
-.iv-metrics button:nth-child(4) { --accent: #985300; --wash: #fcf1e4; }
-.iv-metrics button::after { content: ''; position: absolute; inset: auto 7% 10%; height: 4px; background: var(--accent); border-radius: 8px; }
-.iv-metrics button:first-child::after { background: #d8638c; }
-.iv-symbol { flex: none; display: grid; place-items: center; width: clamp(38px, 6.5vh, 60px); aspect-ratio: 1; border-radius: 50%; background: var(--wash, #fce7ee); color: var(--accent, var(--wine)); }
-.iv-symbol svg { width: 52%; height: 52%; }
-.iv-metrics strong { display: block; font-size: clamp(21px, 1.72vw, 28px); line-height: 1.2; margin-top: 5px; color: var(--accent); letter-spacing: -.045em; overflow-wrap: anywhere; }
-.iv-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.iv-actions button { justify-content: center; padding: 10px; min-height: clamp(50px, 7.8vh, 68px); border-radius: 18px; font-size: clamp(19px, 1.5vw, 24px); font-weight: 700; }
-.iv-actions button:nth-child(2) { border: 1.5px solid var(--wine); color: var(--wine); background: var(--blush); }
-.iv-actions svg { width: 1.55em; height: 1.55em; }
-.iv-actions button:hover, .iv-metrics button:hover { box-shadow: 0 4px 16px #81163e26; }
-.iv-panels { grid-template-columns: minmax(0,1.33fr) minmax(0,1fr); }
-.iv-panel { padding: 0 1.25vw .45vw; }
-.iv-panel header { justify-content: space-between; border-bottom: 1px solid var(--line); min-height: clamp(48px, 7vh, 62px); }
-.iv-panel h2 { color: var(--ink); font-weight: 700; font-size: clamp(17px, 1.4vw, 23px); letter-spacing: -.035em; gap: .5em; }
-.iv-panel header svg { color: var(--wine); width: 1.25em; height: 1.25em; }
-.iv-panel header button { font-size: clamp(14px, 1.05vw, 18px); white-space: nowrap; gap: 4px; }
-.iv-panel li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 1.25vw; padding: 5px .4vw; min-height: clamp(48px, 7.2vh, 62px); font-size: clamp(15px, 1.12vw, 18px); overflow-wrap: anywhere; }
-.iv-panel li + li, .iv-breakdown dl > div + div { border-top: 1px solid var(--line); }
-.iv-panel li .iv-symbol { width: clamp(32px, 4.8vh, 42px); }
-.iv-panel li strong { color: var(--accent, var(--wine)); font-size: 1.13em; }
-.iv-panel small { display: block; opacity: .78; font-size: .83em; }
-.iv-empty { padding: 2rem 0; }
-.iv-breakdown { display: grid; grid-template-columns: minmax(0, min(42%, 22vh, 194px)) minmax(0,1fr); align-items: center; gap: 1.4vw; padding: 16px 0; }
-.iv-ring { aspect-ratio: 1; border-radius: 50%; padding: 10%; background: #eee4e8; display: grid; }
-.iv-ring > div { border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surface); font-size: clamp(14px,1.1vw,20px); }
-.iv-ring strong { font-size: clamp(22px,2vw,32px); letter-spacing: -.04em; color: var(--wine); }
-.iv-breakdown dl > div { padding: 10px 0; font-size: clamp(14px,1.16vw,20px); }
-.iv-breakdown dt::before { content: ''; display: inline-block; width: 1em; height: 1em; border-radius: 4px; background: #32b766; margin-right: .6em; vertical-align: -.1em; }
-.iv-breakdown dl > div + div dt::before { background: #f58ca9; }
-.iv-breakdown dd { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding-left: 1.6em; font-variant-numeric: tabular-nums; }
-.dark .iv-desktop { --surface: #271f28; --blush: #342531; --wine: #f69fbe; --ink: #fff2f6; --line: #624751; background: var(--surface); }
-.dark .iv-metrics strong, .dark .iv-panel li strong { color: var(--ink); }
-@media (max-width: 1190px) {
-    .iv-metrics button { flex-wrap: wrap; align-content: center; gap: 8px; }
-    .iv-panels { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
-    .iv-breakdown { grid-template-columns: minmax(0, 37%) minmax(0, 1fr); gap: 10px; }
-
-    .iv-breakdown dl { width: 100%; }
+.iv-metrics button:nth-child(2) { --accent: #19633c; --wash: #e1f1e6; }
+.iv-metrics button:nth-child(3) { --accent: #8c5009; --wash: #faebd5; }
+.iv-symbol, .iv-person, .iv-medal { display: grid; place-items: center; flex: none; border-radius: 50%; }
+.iv-symbol { width: clamp(46px,4.6vw,72px); aspect-ratio: 1; color: var(--accent); background: var(--wash); }
+.iv-symbol svg { width: 54%; height: 54%; }
+.iv-metrics strong { display: block; color: var(--accent); font-size: clamp(23px,2vw,34px); font-weight: 750; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.iv-shortcuts button { min-height: clamp(64px, 8vh, 84px); padding: 12px clamp(12px,1.35vw,22px); color: var(--wine); text-align: left; font-size: clamp(16px,1.25vw,21px); font-weight: 500; }
+.iv-shortcuts button svg:first-child { width: 1.75em; height: 1.75em; flex: none; }
+.iv-shortcuts button svg:last-child { width: 18px; margin-left: auto; }
+.iv-shortcuts button:hover, .iv-metrics button:hover, .iv-secondary button:hover { border-color: var(--wine); }
+.iv-period { margin-bottom: 8px; color: var(--muted); font-size: 14px; }
+.iv-panel { padding: 0 clamp(12px,1.2vw,22px) 8px; }
+.iv-panel h2 { gap: 7px; font-size: clamp(16px,1.15vw,21px); font-weight: 600; line-height: 1.25; color: var(--wine); }
+.iv-panel h2 svg { width: 21px; flex: none; }
+.iv-panel > h2, .iv-panel header { min-height: 56px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.iv-panel header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.iv-panel header button { font-size: 14px; color: var(--wine); white-space: nowrap; }
+.iv-panel li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; min-height: clamp(55px,7.4vh,75px); padding: 8px 0; font-size: clamp(15px,1.06vw,18px); overflow-wrap: anywhere; }
+.iv-panel li + li { border-top: 1px solid var(--line); }
+.iv-panel small { display: block; color: var(--muted); font-size: 13px; }
+.iv-panel li strong { font-weight: 650; color: var(--wine); }
+.iv-person { width: 32px; height: 32px; background: #faeaf0; color: #8b1538; }
+.iv-person svg { width: 18px; }
+.iv-medal { width: 27px; height: 27px; color: #593e08; background: #f4dfa4; font-weight: 600; }
+.iv-panel li:nth-child(2) .iv-medal { background: #e4e5e8; color: #474852; }
+.iv-panel li:nth-child(3) .iv-medal { background: #eed1ba; color: #704422; }
+.iv-empty { color: var(--muted); padding: 26px 0; }
+.iv-secondary { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.iv-secondary button { padding: 8px 14px; border-radius: 10px; color: var(--wine); border: 1px solid var(--line); font-weight: 500; }
+.iv-secondary svg { width: 18px; }
+.dark .iv-desktop { --ground: #211d20; --surface: #30292d; --ink: #fff7fa; --muted: #d8cdd2; --line: #594b52; --wine: #f1aec4; }
+.dark .iv-brand { background: #fafafa; border-radius: 8px; }
+.dark .iv-metrics strong { color: var(--ink); }
+@media (max-width: 1120px) {
+    .iv-panels { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .iv-metrics button { flex-wrap: wrap; }
 }
-@media (max-width: 1000px) {
-    .iv-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (max-width: 920px) {
     .iv-panels { grid-template-columns: 1fr; }
-    .iv-breakdown { grid-template-columns: minmax(100px, 140px) 1fr; padding: 20px; }
-    .iv-header { flex-wrap: wrap; }
-    .iv-panel { padding: 0 16px 8px; }
+    .iv-header, .iv-shortcuts button { flex-wrap: wrap; }
 }
-.iv-settings > div { position: fixed; bottom: 80px; left: 12px; }

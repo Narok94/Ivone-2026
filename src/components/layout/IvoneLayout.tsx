@@ -98,21 +98,24 @@ export const IvoneLayout: FC<IvoneLayoutProps> = ({ children, activeView, setAct
     };
 
     const navigation = [
-        { id: 'dashboard', icon: HomeIcon, label: 'Visão Geral' },
+        { id: 'dashboard', icon: HomeIcon, label: 'Início' },
         { id: 'clients', icon: UsersIcon, label: 'Clientes' },
         { id: 'sales_view', icon: ShoppingCartIcon, label: 'Vendas' },
-        { id: 'all_payments', icon: CreditCardIcon, label: 'Recebimentos' },
+        { id: 'all_payments', icon: CreditCardIcon, label: 'Pagamentos' },
         { id: 'reports', icon: BarChartIcon, label: 'Relatórios' },
         { id: 'history', icon: ClockIcon, label: 'Histórico' },
     ] as const;
     const now = new Date();
-    const hour = now.getHours();
-    const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
     return (
         <div className="iv-desktop">
             <aside className="iv-sidebar">
-                <img src="/logo-ivone.png" alt="Ivone" className="iv-logo" />
+                <svg className="iv-brand" role="img" aria-label="Passione Beleza" viewBox="140 284 980 598">
+                    <defs><filter id="passione-wine" colorInterpolationFilters="sRGB">
+                        <feColorMatrix type="matrix" values="0 0 0 0 .5451  0 0 0 0 .0824  0 0 0 0 .2196  -.299 -.587 -.114 1 0" />
+                    </filter></defs>
+                    <image href="/passione-beleza.png" width="1254" height="1254" filter="url(#passione-wine)" />
+                </svg>
                 <nav aria-label="Menu principal">
                     {navigation.map(({ id, icon: Icon, label }) => (
                         <button key={id} aria-current={activeView === id ? 'page' : undefined}
@@ -180,8 +183,8 @@ export const IvoneLayout: FC<IvoneLayoutProps> = ({ children, activeView, setAct
             <div className="iv-content">
                 <header className="iv-header">
                     {activeView === 'dashboard' ? <div>
-                        <h1>{greeting}, <em>{user?.username}! ♥</em></h1>
-                        <p>Acompanhe suas vendas, recebimentos e clientes.</p>
+                        <h1>Olá, <em>Ivone!</em> <span aria-hidden="true">♡</span></h1>
+                        <p>Visão geral do seu negócio.</p>
                     </div> : <button title="Voltar" onClick={onBack}><ArrowLeftIcon /> Voltar</button>}
                     <div className="iv-account">
                         <span className="iv-date"><CalendarIcon />{now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
