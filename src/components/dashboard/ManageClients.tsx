@@ -6,7 +6,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { View } from '../../types';
 
 export const ManageClients: FC<{ setActiveView: (view: View) => void; onViewClient: (clientId: string) => void; showToast: (msg: string) => void; }> = ({ setActiveView, onViewClient, showToast }) => {
-    const { clients, deleteClient, clientBalances } = useData();
+    const { clients, deleteClient, clientBalances, sales, payments } = useData();
     const [filter, setFilter] = useState('');
    
     const filteredClients = useMemo(() => {
@@ -30,7 +30,11 @@ export const ManageClients: FC<{ setActiveView: (view: View) => void; onViewClie
 
     const handleDelete = async (e: React.MouseEvent, clientId: string) => {
         e.stopPropagation(); // Prevent row click when deleting
-        if (window.confirm('Tem certeza que deseja excluir este cliente? Todas as vendas e pagamentos associados permanecerão no histórico, mas não será possível associar novas transações a ele.')) {
+        if (sales.some(sale => sale.clientId === clientId) || payments.some(payment => payment.clientId === clientId)) {
+            showToast('Este cliente possui vendas ou recebimentos. A exclusão foi bloqueada para preservar o histórico.');
+            return;
+        }
+        if (window.confirm('Excluir este cliente? A exclusão só é permitida para cadastros sem vendas ou recebimentos.')) {
             try {
                 await deleteClient(clientId);
                 showToast('Cliente excluído com sucesso!');

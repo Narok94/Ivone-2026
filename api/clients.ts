@@ -13,7 +13,7 @@ export default async function handler(req: any, res: any) {
     if (!['POST', 'PUT', 'DELETE'].includes(req.method)) return res.status(405).json({ message: 'Método não permitido.' });
     if (req.method !== 'POST' && (typeof id !== 'string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id))) throw new FinancialError('Cliente inválida.');
     const c = req.body;
-    if (req.method === 'DELETE' && c?.confirmed !== true) throw new FinancialError('Confirme a exclusão da cliente e de seus registros relacionados.');
+    if (req.method === 'DELETE' && c?.confirmed !== true) throw new FinancialError('Confirme a exclusão da cliente sem lançamentos.');
     if (req.method !== 'DELETE' && (typeof c?.fullName !== 'string' || !c.fullName.trim() || c.fullName.length > 300)) throw new FinancialError('Informe o nome da cliente.');
     if (c?.conversational === true && ['POST', 'PUT'].includes(req.method)) { try { validateClientData(Object.fromEntries(clientFields.map(([field]) => [field, c[field] ?? ''])) as any); } catch (e) { throw new FinancialError(e instanceof Error ? e.message : 'Confira os campos do cadastro.'); } }
     const result = await withFinancialLock(pool, async db => {
@@ -29,12 +29,11 @@ export default async function handler(req: any, res: any) {
         }
       }
       if (req.method === 'DELETE') {
-        // Conversational deletions must never cascade into financial history.
-        // Check under the same lock as financial operations, not only in the UI.
-        if (c.preserveHistory === true) {
-          const linked = (await db.query('SELECT EXISTS (SELECT 1 FROM vendas WHERE client_id=$1) OR EXISTS (SELECT 1 FROM pagamentos WHERE client_id=$1) AS linked', [id])).rows[0]?.linked;
-          if (linked) throw new FinancialError('Esta cliente possui lançamentos. Exclusão bloqueada para preservar o histórico.', 409);
-        }
+        // Every client deletion must preserve financial history, regardless of
+        // request flags. Lock the parent row as well as financial operations.
+        if (!(await db.query('SELECT id FROM clientes WHERE id=$1 FOR UPDATE', [id])).rows.length) throw new FinancialError('Cliente não encontrada.', 404);
+        const linked = (await db.query('SELECT EXISTS (SELECT 1 FROM vendas WHERE client_id=$1) OR EXISTS (SELECT 1 FROM pagamentos WHERE client_id=$1) AS linked', [id])).rows[0]?.linked;
+        if (linked) throw new FinancialError('Esta cliente possui lançamentos. Exclusão bloqueada para preservar o histórico.', 409);
         await db.query('DELETE FROM clientes WHERE id=$1', [id]); return { success: true };
       }
       const values = [c.fullName.trim(), c.phone ?? '', c.email ?? '', c.street ?? '', c.neighborhood ?? '', c.city ?? '', c.state ?? '', c.cep ?? '', c.number ?? '', c.complement ?? '', c.cpf ?? '', c.observation ?? ''];

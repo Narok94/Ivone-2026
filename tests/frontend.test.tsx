@@ -86,6 +86,31 @@ test('frontend validates sessions on mount/reload, sends CSRF and clears data on
         assert.deepEqual(state!.sales, [sale]); assert.equal(sessionStorage.getItem(`ivone_pending_operation:${user.id}`), null);
       } finally { globalThis.fetch = previousFetch; }
     });
+    await t.test('client deletion keeps financial records and reports a blocked deletion without hiding data', async () => {
+      const previousFetch = globalThis.fetch;
+      const clientId = randomUUID(); const emptyClientId = randomUUID();
+      const sale = { id: randomUUID(), clientId, saleDate: '2026-10-11', productName: 'Produto fictício', productCode: '', quantity: 1, unitPrice: 100, total: 100, observation: '' };
+      const payment = { id: randomUUID(), clientId, paymentDate: '2026-10-11', amount: 100, observation: '' };
+      const snapshot = { clients: [{ id: clientId, fullName: 'Cliente com histórico' }, { id: emptyClientId, fullName: 'Cliente sem lançamentos' }], sales: [sale], payments: [payment] };
+      globalThis.fetch = async (url, init) => {
+        if (init?.method !== 'DELETE') return Response.json(snapshot);
+        assert.deepEqual(JSON.parse(init.body as string), { confirmed: true, preserveHistory: true });
+        return String(url).endsWith(clientId)
+          ? Response.json({ message: 'Exclusão bloqueada para preservar o histórico.' }, { status: 409 })
+          : Response.json({ success: true });
+      };
+      try {
+        await act(async () => { await state!.refreshData(); });
+        await act(async () => { await assert.rejects(state!.deleteClient(clientId), /preservar o histórico/); });
+        assert.deepEqual(state!.clients, snapshot.clients);
+        assert.deepEqual(state!.sales, snapshot.sales);
+        assert.deepEqual(state!.payments, snapshot.payments);
+        await act(async () => { await state!.deleteClient(emptyClientId); });
+        assert.deepEqual(state!.clients, [snapshot.clients[0]]);
+        assert.deepEqual(state!.sales, snapshot.sales);
+        assert.deepEqual(state!.payments, snapshot.payments);
+      } finally { globalThis.fetch = previousFetch; }
+    });
     await t.test('logout sends CSRF and clears identity and records', async () => {
       await act(async () => state!.logout());
       assert.equal(state!.user, null);
