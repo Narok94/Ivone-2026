@@ -1,10 +1,10 @@
 import { apiFetch } from '../../lib/api';
 import React, { FC, useState } from 'react';
-import { 
-    HomeIcon, 
-    UsersIcon, 
-    ShoppingCartIcon, 
-    CreditCardIcon, 
+import {
+    HomeIcon,
+    UsersIcon,
+    ShoppingCartIcon,
+    CreditCardIcon,
     LogOutIcon,
     ArrowLeftIcon,
     SettingsIcon,
@@ -12,7 +12,8 @@ import {
     PaletteIcon,
     XIcon
 } from '../ui';
-import { HeaderSummary } from './HeaderSummary';
+import { BarChartIcon, CalendarIcon, ClockIcon } from '../ui/Icons';
+import './desktop.css';
 import { Toast } from '../ui';
 import { View } from '../../types';
 import { useData } from '../../contexto/DataContext';
@@ -96,159 +97,99 @@ export const IvoneLayout: FC<IvoneLayoutProps> = ({ children, activeView, setAct
         finally { setRestoring(false); }
     };
 
-    const mobileNavItems = [
-        { id: 'dashboard', icon: HomeIcon, label: 'Início' },
+    const navigation = [
+        { id: 'dashboard', icon: HomeIcon, label: 'Visão Geral' },
         { id: 'clients', icon: UsersIcon, label: 'Clientes' },
-        { id: 'sales_view', icon: ShoppingCartIcon, label: 'Encomendas' },
-        { id: 'all_payments', icon: CreditCardIcon, label: 'Pagos' },
-    ];
+        { id: 'sales_view', icon: ShoppingCartIcon, label: 'Vendas' },
+        { id: 'all_payments', icon: CreditCardIcon, label: 'Recebimentos' },
+        { id: 'reports', icon: BarChartIcon, label: 'Relatórios' },
+        { id: 'history', icon: ClockIcon, label: 'Histórico' },
+    ] as const;
+    const now = new Date();
+    const hour = now.getHours();
+    const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
     return (
-        <div className="min-h-screen bg-[#FFF9FB] flex flex-col pb-20 md:pb-10">
-            <div className="max-w-7xl mx-auto w-full px-4 md:px-8 relative pt-4 md:pt-0">
-                {/* Notebook Background effect for the whole center */}
-                <div className="absolute inset-0 bg-[#fdfdfd] shadow-2xl rounded-[2.5rem] paper-texture -z-10 border border-gray-300" />
-                
-                {/* Header with Logo at Top Left */}
-                <header className="py-6 md:py-8 relative min-h-[100px] md:min-h-[140px] flex items-center justify-center z-50">
-                    <div className="absolute left-0 top-2 md:top-4">
-                        <img 
-                            src="/logo-ivone.png" 
-                            alt="Logo Ivone" 
-                            className="h-[70px] md:h-[120px] w-auto drop-shadow-[0_4px_10px_rgba(233,30,99,0.15)] object-contain"
-                        />
-                    </div>
-                    
-                    <h1 className="text-2xl md:text-5xl font-black text-[#e91e63] flex items-center justify-center gap-2">
-                        Olá, Ivone! 💘
-                    </h1>
-                    
-                    {/* Navigation Actions */}
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                        {activeView === 'dashboard' ? (
-                            <div className="flex items-center gap-2">
-                                {/* Settings Cog */}
-                                <div className="relative">
-                                    <button 
-                                        onClick={() => setIsConfigOpen(!isConfigOpen)}
-                                        className={`p-2.5 transition-all active:scale-90 flex items-center gap-2 bg-white rounded-full shadow-sm border border-gray-100 ${isConfigOpen ? 'text-[#e91e63] ring-2 ring-rose-100' : 'text-gray-400 hover:text-[#e91e63]'}`}
-                                        title="Configurações"
-                                    >
-                                        <SettingsIcon className={`w-5 h-5 ${isConfigOpen ? 'animate-spin-slow' : ''}`} />
-                                    </button>
-
-                                    {/* Settings Dropdown */}
-                                    {isConfigOpen && (
-                                        <div className="absolute right-0 mt-3 w-64 bg-white rounded-[24px] shadow-2xl border border-rose-50 p-4 z-[60] animate-view-enter">
-                                            <div className="flex items-center justify-between mb-4 pb-2 border-b border-rose-50">
-                                                <span className="font-black text-rose-800 text-xs uppercase tracking-widest">Configurações</span>
-                                                <button onClick={() => setIsConfigOpen(false)} className="text-gray-300 hover:text-rose-500">
-                                                    <XIcon className="w-4 h-4" />
-                                                </button>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                {/* Theme Toggle */}
-                                                <button 
-                                                    onClick={() => setIsDarkMode(!isDarkMode)}
-                                                    className="w-full flex items-center justify-between p-3 hover:bg-rose-50 rounded-2xl transition-colors group"
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <PaletteIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
-                                                        <span className="text-sm font-bold text-gray-700">Tema Escuro</span>
-                                                    </div>
-                                                    <div className={`w-10 h-5 rounded-full relative transition-colors ${isDarkMode ? 'bg-[#e91e63]' : 'bg-gray-200'}`}>
-                                                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-transform ${isDarkMode ? 'translate-x-6' : 'translate-x-1'}`} />
-                                                    </div>
-                                                </button>
-
-                                                <div className="h-px bg-rose-50 my-2" />
-
-                                                {/* Backup Action */}
-                                                <button 
-                                                    onClick={handleBackup}
-                                                    className="w-full flex items-center gap-3 p-3 hover:bg-rose-50 rounded-2xl transition-colors group"
-                                                >
-                                                    <DatabaseIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
-                                                    <div className="text-left">
-                                                        <span className="block text-sm font-bold text-gray-700">Realizar Backup</span>
-                                                        <span className="text-[10px] text-gray-400 font-medium tracking-tight">Baixar todos os seus dados</span>
-                                                    </div>
-                                                </button>
-
-                                                {/* Restore Action */}
-                                                <label className="w-full flex items-center gap-3 p-3 hover:bg-rose-50 rounded-2xl transition-colors group cursor-pointer">
-                                                    <CreditCardIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
-                                                    <div className="text-left">
-                                                        <span className="block text-sm font-bold text-gray-700">Subir Backup</span>
-                                                        <span className="text-[10px] text-gray-400 font-medium tracking-tight">Restaurar de arquivo .json</span>
-                                                    </div>
-                                                    <input type="file" accept=".json" onChange={handleRestore} disabled={restoring} className="hidden" />
-                                                </label>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <button 
-                                    onClick={handleLogout}
-                                    className="p-2.5 text-gray-400 hover:text-[#e91e63] transition-all active:scale-90 flex items-center gap-2 bg-white rounded-full shadow-sm border border-gray-100"
-                                    title="Sair do Caderninho"
-                                >
-                                    <LogOutIcon className="w-5 h-5" />
-                                    <span className="hidden md:block text-[10px] font-black uppercase tracking-widest text-gray-400">Sair</span>
+        <div className="iv-desktop">
+            <aside className="iv-sidebar">
+                <img src="/logo-ivone.png" alt="Ivone" className="iv-logo" />
+                <nav aria-label="Menu principal">
+                    {navigation.map(({ id, icon: Icon, label }) => (
+                        <button key={id} aria-current={activeView === id ? 'page' : undefined}
+                            onClick={() => { setIsConfigOpen(false); setActiveView(id); }}>
+                            <Icon />{label}
+                        </button>
+                    ))}
+                </nav>
+                <div className="iv-settings">
+                    <button title="Configurações" aria-expanded={isConfigOpen} onClick={() => setIsConfigOpen(!isConfigOpen)}>
+                        <SettingsIcon />Configurações
+                    </button>
+                    {isConfigOpen && (
+                        <div className="absolute bottom-full left-0 mb-2 w-64 bg-white rounded-[24px] shadow-2xl border border-rose-50 p-4 z-[60] animate-view-enter">
+                            <div className="flex items-center justify-between mb-4 pb-2 border-b border-rose-50">
+                                <span className="font-black text-rose-800 text-xs uppercase tracking-widest">Configurações</span>
+                                <button aria-label="Fechar configurações" onClick={() => setIsConfigOpen(false)} className="text-gray-300 hover:text-rose-500">
+                                    <XIcon className="w-4 h-4" />
                                 </button>
                             </div>
-                        ) : (
-                            <button 
-                                onClick={onBack}
-                                className="p-2.5 bg-white border border-pink-100 text-[#e91e63] rounded-full shadow-md active:scale-95 transition-all hover:bg-pink-50"
-                                title="Voltar"
-                            >
-                                <ArrowLeftIcon className="w-5 h-5 md:w-6 md:h-6" />
-                            </button>
-                        )}
+
+                            <div className="space-y-2">
+                                {/* Theme Toggle */}
+                                <button
+                                    onClick={() => setIsDarkMode(!isDarkMode)}
+                                    className="w-full flex items-center justify-between p-3 hover:bg-rose-50 rounded-2xl transition-colors group"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <PaletteIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
+                                        <span className="text-sm font-bold text-gray-700">Tema Escuro</span>
+                                    </div>
+                                    <div className={`w-10 h-5 rounded-full relative transition-colors ${isDarkMode ? 'bg-[#e91e63]' : 'bg-gray-200'}`}>
+                                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-transform ${isDarkMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                                    </div>
+                                </button>
+
+                                <div className="h-px bg-rose-50 my-2" />
+
+                                {/* Backup Action */}
+                                <button
+                                    onClick={handleBackup}
+                                    className="w-full flex items-center gap-3 p-3 hover:bg-rose-50 rounded-2xl transition-colors group"
+                                >
+                                    <DatabaseIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
+                                    <div className="text-left">
+                                        <span className="block text-sm font-bold text-gray-700">Realizar Backup</span>
+                                        <span className="text-[10px] text-gray-400 font-medium tracking-tight">Baixar todos os seus dados</span>
+                                    </div>
+                                </button>
+
+                                {/* Restore Action */}
+                                <label className="w-full flex items-center gap-3 p-3 hover:bg-rose-50 rounded-2xl transition-colors group cursor-pointer">
+                                    <CreditCardIcon className="w-5 h-5 text-rose-400 group-hover:text-rose-600" />
+                                    <div className="text-left">
+                                        <span className="block text-sm font-bold text-gray-700">Subir Backup</span>
+                                        <span className="text-[10px] text-gray-400 font-medium tracking-tight">Restaurar de arquivo .json</span>
+                                    </div>
+                                    <input type="file" accept=".json" onChange={handleRestore} disabled={restoring} className="hidden" />
+                                </label>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </aside>
+            <div className="iv-content">
+                <header className="iv-header">
+                    {activeView === 'dashboard' ? <div>
+                        <h1>{greeting}, <em>{user?.username}! ♥</em></h1>
+                        <p>Acompanhe suas vendas, recebimentos e clientes.</p>
+                    </div> : <button title="Voltar" onClick={onBack}><ArrowLeftIcon /> Voltar</button>}
+                    <div className="iv-account">
+                        <span className="iv-date"><CalendarIcon />{now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                        <button className="iv-profile" title="Sair do Caderninho" aria-label="Sair do Caderninho" onClick={handleLogout}><LogOutIcon /></button>
                     </div>
                 </header>
-
-                {/* Header Summary - Only show on dashboard */}
-                {activeView === 'dashboard' && <HeaderSummary setActiveView={setActiveView} />}
-
-                {/* Main Content Area */}
-                <main className="mt-6 md:mt-10">
-                    {children}
-                </main>
+                <main>{children}</main>
             </div>
-
-            {/* Mobile Bottom Navigation (Always present for utility) */}
-            <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-menu flex items-center justify-around px-2 py-3 pb-[calc(10px+env(safe-area-inset-bottom))] z-40">
-                {mobileNavItems.map(item => (
-                    <button
-                        key={item.id}
-                        onClick={() => setActiveView(item.id as View)}
-                        className={`flex flex-col items-center gap-1 transition-all active:scale-95 ${
-                            activeView === item.id ? 'text-[#e91e63]' : 'text-gray-400'
-                        }`}
-                    >
-                        <div className={`p-2 rounded-xl transition-all duration-300 ${
-                            activeView === item.id ? 'bg-pink-100/50 scale-110' : 'hover:bg-gray-50'
-                        }`}>
-                            <item.icon className="w-5 h-5" />
-                        </div>
-                        <span className="text-[9px] font-black uppercase tracking-tighter">{item.label}</span>
-                    </button>
-                ))}
-            </nav>
-
-            <button 
-                onClick={handleLogout}
-                className="hidden md:flex items-center gap-2 fixed bottom-8 right-8 p-4 bg-white border border-pink-100 text-gray-400 hover:text-red-500 rounded-full shadow-lg transition-all font-bold md:hidden"
-            >
-                <LogOutIcon className="w-5 h-5" />
-                <span>Sair</span>
-            </button>
-
-            {/* Toast Notifications */}
             {toast && <Toast message={toast} onClose={() => setToast(null)} />}
         </div>
     );

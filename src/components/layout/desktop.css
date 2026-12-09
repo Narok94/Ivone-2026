@@ -1,0 +1,111 @@
+.iv-desktop {
+    --side: clamp(175px, 16.6vw, 278px);
+    --pad: clamp(20px, 2vw, 34px);
+    --wine: #921443;
+    --ink: #241c26;
+    --surface: #fffdfd;
+    --blush: #fcf3f5;
+    --line: #e7d9de;
+    background: linear-gradient(120deg, var(--surface), #fff9fb 65%, var(--surface));
+    min-height: 100vh;
+    color: var(--ink);
+}
+.iv-content { position: relative; isolation: isolate; margin-left: var(--side); padding: var(--pad) var(--pad) 6vw; min-height: 100vh; }
+.iv-content::after, .iv-sidebar::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none; bottom: 0; right: 0;
+    width: 42%; height: 90px;
+    background: radial-gradient(ellipse at 83% 180%, #fae9ee 0 57%, #dea0b4 58%, transparent 59%);
+}
+.iv-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 10; isolation: isolate;
+    display: flex; flex-direction: column; width: var(--side); padding: 14px 1vw 24px;
+    border-right: 1px solid var(--line); background: linear-gradient(155deg, var(--surface), var(--blush));
+    overflow-y: auto;
+}
+.iv-sidebar::after { bottom: 9%; width: 100%; height: 100px; opacity: .52; }
+.iv-logo { width: 82%; height: clamp(112px, 9vw, 155px); object-fit: contain; margin: 0 auto clamp(20px, 2.1vw, 36px); }
+.iv-sidebar nav { display: grid; gap: 5px; }
+.iv-sidebar nav button, .iv-settings > button, .iv-header button, .iv-date, .iv-actions button, .iv-panel header, .iv-panel h2, .iv-panel header button {
+    display: flex; align-items: center; gap: .7em;
+}
+.iv-sidebar nav button, .iv-settings > button { padding: .58em 1em; border-radius: 40px; font-size: clamp(16px, 1.3vw, 22px); text-align: left; }
+.iv-desktop button { cursor: pointer; }
+.iv-desktop button:focus-visible { outline: 3px solid #ae5171; outline-offset: 2px; }
+.iv-sidebar nav svg, .iv-settings > button svg { width: 1.35em; height: 1.35em; color: var(--wine); }
+.iv-sidebar nav button:not([aria-current]):hover, .iv-settings > button:hover { background: var(--blush); }
+.iv-sidebar nav [aria-current=page], .iv-actions button:first-child, .iv-profile {
+    background: linear-gradient(145deg, #be4d74, #8e1743); color: white; font-weight: 700;
+}
+.iv-sidebar nav [aria-current=page] svg { color: white; }
+.iv-settings { margin-top: auto; position: relative; padding-top: 14px; }
+.iv-settings > button { font-size: clamp(15px, 1.1vw, 18px); }
+.iv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: clamp(22px, 1.8vw, 32px); }
+.iv-header h1 { font-size: clamp(30px, 2.8vw, 48px); font-weight: 730; line-height: 1.16; letter-spacing: -.04em; }
+.iv-header h1 em { font-style: normal; color: var(--wine); }
+.iv-header p { margin-top: 4px; font-size: clamp(16px, 1.4vw, 24px); }
+.iv-account { display: flex; gap: 14px; align-items: center; }
+.iv-date, .iv-profile, .iv-header > button { border: 1px solid var(--line); border-radius: 40px; padding: 10px 16px; }
+.iv-date { background: var(--surface); white-space: nowrap; text-transform: capitalize; }
+.iv-profile { padding: 12px; }
+.iv-overview { display: grid; gap: var(--pad); }
+.iv-metrics, .iv-actions, .iv-panels { display: grid; gap: clamp(12px, 1.35vw, 24px); }
+.iv-metrics { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.iv-metrics button, .iv-panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 21px;
+    box-shadow: 0 6px 20px #70122f08;
+}
+.iv-metrics button {
+    --accent: #931341; --wash: #fce9f0; position: relative;
+    display: flex; align-items: center; gap: 1vw; text-align: left; padding: 1.35vw 1.2vw 2vw;
+    min-height: clamp(116px, 9.3vw, 156px); background: linear-gradient(160deg, var(--surface) 30%, color-mix(in srgb, var(--surface), var(--wash) 33%));
+    font-size: clamp(15px, 1.2vw, 20px);
+}
+.iv-metrics button:nth-child(3), .iv-receipt { --accent: #197447; --wash: #e4f6e9; }
+.iv-metrics button:nth-child(4) { --accent: #985300; --wash: #fcf1e4; }
+.iv-metrics button::after { content: ''; position: absolute; inset: auto 7% 10%; height: 4px; background: var(--accent); border-radius: 8px; }
+.iv-metrics button:first-child::after { background: #d8638c; }
+.iv-symbol { flex: none; display: grid; place-items: center; width: clamp(42px, 4.6vw, 80px); aspect-ratio: 1; border-radius: 50%; background: var(--wash, #fce7ee); color: var(--accent, var(--wine)); }
+.iv-symbol svg { width: 52%; height: 52%; }
+.iv-metrics strong { display: block; font-size: clamp(21px, 1.86vw, 32px); line-height: 1.2; margin-top: 5px; color: var(--accent); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.iv-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.iv-actions button { justify-content: center; padding: 1.2vw; min-height: 62px; border-radius: 18px; font-size: clamp(20px, 1.78vw, 30px); font-weight: 700; }
+.iv-actions button:nth-child(2) { border: 1.5px solid var(--wine); color: var(--wine); background: var(--blush); }
+.iv-actions svg { width: 1.55em; height: 1.55em; }
+.iv-actions button:hover, .iv-metrics button:hover { box-shadow: 0 4px 16px #81163e26; }
+.iv-panels { grid-template-columns: minmax(0,1.33fr) minmax(0,1fr); }
+.iv-panel { padding: 0 1.25vw .45vw; }
+.iv-panel header { justify-content: space-between; border-bottom: 1px solid var(--line); min-height: clamp(62px, 4.6vw, 78px); }
+.iv-panel h2 { color: var(--ink); font-weight: 700; font-size: clamp(18px, 1.6vw, 28px); letter-spacing: -.035em; gap: .5em; }
+.iv-panel header svg { color: var(--wine); width: 1.25em; height: 1.25em; }
+.iv-panel header button { font-size: clamp(14px, 1.05vw, 18px); white-space: nowrap; gap: 4px; }
+.iv-panel li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 1.25vw; padding: .55vw .4vw; min-height: clamp(59px, 4.4vw, 75px); font-size: clamp(15px, 1.22vw, 21px); overflow-wrap: anywhere; }
+.iv-panel li + li, .iv-breakdown dl > div + div { border-top: 1px solid var(--line); }
+.iv-panel li .iv-symbol { width: clamp(36px, 3.2vw, 54px); }
+.iv-panel li strong { color: var(--accent, var(--wine)); font-size: 1.13em; }
+.iv-panel small { display: block; opacity: .78; font-size: .83em; }
+.iv-empty { padding: 2rem 0; }
+.iv-breakdown { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1fr); align-items: center; gap: 1.4vw; padding: 1.5vw 0; min-height: 16vw; }
+.iv-ring { aspect-ratio: 1; border-radius: 50%; padding: 10%; background: #eee4e8; display: grid; }
+.iv-ring > div { border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surface); font-size: clamp(14px,1.1vw,20px); }
+.iv-ring strong { font-size: clamp(26px,2.35vw,40px); letter-spacing: -.04em; color: var(--wine); }
+.iv-breakdown dl > div { padding: 1vw 0; font-size: clamp(14px,1.16vw,20px); }
+.iv-breakdown dt::before { content: ''; display: inline-block; width: 1em; height: 1em; border-radius: 4px; background: #32b766; margin-right: .6em; vertical-align: -.1em; }
+.iv-breakdown dl > div + div dt::before { background: #f58ca9; }
+.iv-breakdown dd { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding-left: 1.6em; font-variant-numeric: tabular-nums; }
+.dark .iv-desktop { --surface: #271f28; --blush: #342531; --wine: #f69fbe; --ink: #fff2f6; --line: #624751; background: var(--surface); }
+.dark .iv-metrics strong, .dark .iv-panel li strong { color: var(--ink); }
+@media (max-width: 1190px) {
+    .iv-metrics button { flex-wrap: wrap; align-content: center; gap: 8px; }
+    .iv-panels { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+    .iv-breakdown { grid-template-columns: 1fr; justify-items: center; }
+    .iv-ring { width: 140px; padding: 14px; }
+    .iv-breakdown dl { width: 100%; }
+}
+@media (max-width: 1000px) {
+    .iv-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .iv-panels { grid-template-columns: 1fr; }
+    .iv-breakdown { grid-template-columns: auto 1fr; padding: 20px; }
+    .iv-header { flex-wrap: wrap; }
+    .iv-panel { padding: 0 16px 8px; }
+}
+.iv-settings > div { position: fixed; bottom: 80px; left: 12px; }

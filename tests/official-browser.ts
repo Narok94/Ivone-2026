@@ -107,17 +107,32 @@ try {
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: /Colocar no Caderninho/ }).click(); await page.getByText('Nova Venda', { exact: true }).waitFor(); assert.deepEqual(await counts(), { sales: 2, payments: 0, operations: 1 });
   await page.waitForTimeout(1600); assert.match(await page.locator('body').innerText(), /230,55/);
   await page.getByText('Receber Pagamento', { exact: true }).click(); await page.getByLabel(/Para qual cliente/).selectOption(clientIds[0]); await page.getByLabel('Valor recebido', { exact: true }).fill('50.05'); page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: /Confirmar Recebimento/ }).click(); await page.getByText('Nova Venda', { exact: true }).waitFor(); await page.waitForTimeout(1600); assert.match(await page.locator('body').innerText(), /180,50/);
-  await page.getByText('Encomendas', { exact: true }).first().click(); await page.getByRole('cell', { name: 'Jessica', exact: true }).click(); await page.getByRole('button', { name: 'Editar venda', exact: true }).first().click(); await page.getByRole('heading', { name: /Editar Venda/ }).waitFor(); await page.getByTitle('Voltar', { exact: true }).click(); await page.getByTitle('Voltar', { exact: true }).click(); await page.getByText('Nova Venda', { exact: true }).click(); await page.getByRole('heading', { name: /Nova Venda/ }).waitFor(); assert.equal(await page.getByLabel(/Qual o produto/).inputValue(), ''); assert.match(await page.locator('#client-select-button').innerText(), /Escolha a cliente/);
-  for (const [action, heading] of [['Novo Cliente', /Cadastrar Novo Cliente/], ['Gerenciar Clientes', /Gerenciar Clientes/], ['Relatórios', /Relatórios/], ['Histórico Geral', /Seu Caderninho/]]) { await page.goto(base); await page.getByText(action, { exact: true }).click(); await page.getByRole('heading', { name: heading }).first().waitFor(); }
+  await page.getByRole('navigation').getByRole('button', { name: 'Vendas', exact: true }).click(); await page.getByRole('cell', { name: 'Jessica', exact: true }).click(); await page.getByRole('button', { name: 'Editar venda', exact: true }).first().click(); await page.getByRole('heading', { name: /Editar Venda/ }).waitFor(); await page.getByTitle('Voltar', { exact: true }).click(); await page.getByTitle('Voltar', { exact: true }).click(); await page.getByText('Nova Venda', { exact: true }).click(); await page.getByRole('heading', { name: /Nova Venda/ }).waitFor(); assert.equal(await page.getByLabel(/Qual o produto/).inputValue(), ''); assert.match(await page.locator('#client-select-button').innerText(), /Escolha a cliente/);
+  for (const [action, heading] of [['Clientes', /Gerenciar Clientes/], ['Relatórios', /Relatórios/], ['Histórico', /Seu Caderninho/]] as const) {
+    await page.getByRole('navigation').getByRole('button', { name: action, exact: true }).click();
+    await page.getByRole('heading', { name: heading }).first().waitFor();
+    if (action === 'Clientes') {
+      await page.getByRole('button', { name: 'Adicionar Cliente' }).click();
+      await page.getByRole('heading', { name: /Cadastrar Novo Cliente/ }).waitFor();
+    }
+  }
+  await page.getByRole('button', { name: 'Visão Geral' }).click();
+  assert.equal(await page.locator('.iv-panel li').count(), 3);
+  assert.equal(await page.locator('.iv-ring strong').innerText(), '21,7%');
+  await page.getByRole('button', { name: 'Ver todas' }).click();
+  await page.getByRole('heading', { name: /Seu Caderninho/ }).waitFor();
+  await page.getByRole('button', { name: 'Visão Geral' }).click();
+  await page.setViewportSize({ width: 1672, height: 941 });
+  await page.screenshot({ path: `${output}/desktop.png` });
   await page.goto(base); await page.getByTitle('Configurações', { exact: true }).click(); const downloadEvent = page.waitForEvent('download'); await page.getByText('Realizar Backup', { exact: true }).click(); const download = await downloadEvent; await download.saveAs(`${output}/backup-fixture.json`);
-  await page.screenshot({ path: `${output}/desktop.png` }); await page.goto(base + '/?modo=gestao'); await page.setViewportSize({ width: 393, height: 852 }); await page.reload(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); assert.equal(await page.locator('nav').count(), 0); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
+  await page.goto(base + '/?modo=gestao'); await page.setViewportSize({ width: 393, height: 852 }); await page.reload(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); assert.equal(await page.locator('nav').count(), 0); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
   assert.deepEqual(errors, []); console.log('PASS desktop: multi-item atomic sale, explicit cancel, partial receipt, exact cents, stale edit/client regression, clients/reports/history/settings/backup and shared mobile data'); await context.close();
   await pool.reset();
   await pool.query("INSERT INTO clientes(full_name) SELECT 'Pessoa Teste '||lpad(i::text,5,'0') FROM generate_series(1,5000) i");
   await pool.query('VACUUM ANALYZE clientes');
   const largeContext = await browser.newContext({ viewport: { width: 393, height: 852 } }); const largePage = await largeContext.newPage();
   const loadedClients: number[] = [];
-  largePage.on('response', async r => { if (r.url().includes('/api/operations') && r.request().method() === 'GET') { const body = await r.json(); loadedClients.push(body.clients.length); } });
+  largePage.on('response', async r => { if (r.url().includes('/api/operations?mode=chat&') && r.request().method() === 'GET') { const body = await r.json(); loadedClients.push(body.clients.length); } });
   await largePage.goto(base); await login(largePage); await largePage.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); await waitReady(largePage);
   await say(largePage, 'Consultar cliente Pessoa Teste'); assert.equal(await largePage.locator('.chat-client-options button').filter({ hasText: /^\d+\. / }).count(), 8); const firstChoice = await largePage.locator('.chat-client-options button').first().innerText(); await say(largePage, 'Mais resultados'); assert.notEqual(await largePage.locator('.chat-client-options button').first().innerText(), firstChoice); await say(largePage, 'Cancelar');
   await say(largePage, 'Vendi um Egeo Black para Bruna Costa'); await largePage.getByRole('button', { name: 'Sim, cadastrar', exact: true }).waitFor(); assert.equal(await largePage.locator('.chat-client-options button').filter({ hasText: /^\d+\. / }).count(), 0); await say(largePage, 'Cancelar operação'); assert.equal((await pool.query("SELECT count(*)::int AS n FROM clientes WHERE full_name='Bruna Costa'")).rows[0].n, 0);
