@@ -8,8 +8,8 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common';
 import './financial-summary.css';
 
-export function FinancialSummary({ revision, canSelect, onSelect, onModalChange }: {
-  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void;
+export function FinancialSummary({ revision, canSelect, onSelect, onModalChange, home = false }: {
+  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void; home?: boolean;
 }) {
   const [overview, setOverview] = useState<FinancialOverview | null>(null);
   const [overviewError, setOverviewError] = useState(''); const [retry, setRetry] = useState(0);
@@ -52,12 +52,12 @@ export function FinancialSummary({ revision, canSelect, onSelect, onModalChange 
   }
   const value = (amount: number | undefined) => amount === undefined ? '—' : currency(amount);
   return <>
-    <section className="mobile-financial-summary" aria-label="Resumo financeiro">
+    {home ? <section className="v3-card"><span>Total a receber</span><strong className="v3-total">{value(overview?.pendingCents)}</strong><button onClick={() => { setQuery(''); setOpen(true); }}>Quem está devendo ›</button>{overviewError && <button onClick={() => setRetry(n => n+1)}>{overviewError} Tentar novamente</button>}</section> : <section className="mobile-financial-summary" aria-label="Resumo financeiro">
       <div className="mobile-financial-card" data-indicator="sales"><span><ShoppingBag size={14} aria-hidden="true" />Vendas do mês</span><strong>{value(overview?.salesCents)}</strong></div>
       <div className="mobile-financial-card" data-indicator="received"><span><HandCoins size={14} aria-hidden="true" />Recebido no mês</span><strong>{value(overview?.receivedCents)}</strong></div>
       <button type="button" className="mobile-financial-card mobile-financial-pending" data-indicator="pending" aria-haspopup="dialog" onClick={() => { setQuery(''); setOpen(true); }}><span><Wallet size={14} aria-hidden="true" />Total a receber</span><strong>{value(overview?.pendingCents)}</strong></button>
       {overviewError && <p role="status" className="mobile-summary-error">{overviewError} <button type="button" onClick={() => setRetry(n => n + 1)}>Tentar novamente</button></p>}
-    </section>
+    </section>}
     {open && createPortal(<Modal isOpen clientMode onClose={() => { if (!selecting) setOpen(false); }} title="Clientes com saldo devedor" contentClassName="debtors-modal-panel">
       <div className="debtors-content">
         <div className="debtors-total"><span>Total pendente · todo o histórico</span><strong>{value(page?.pendingCents ?? overview?.pendingCents)}</strong></div>

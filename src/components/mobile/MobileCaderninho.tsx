@@ -15,7 +15,7 @@ import './client-modal.css';
 
 type Message = { id: number; text: string; own?: boolean; summary?: string; tone?: 'success' | 'error' };
 const menuIcons = [ShoppingBag, Wallet, ReceiptText, HandCoins, UserRoundPen, ArrowLeft];
-export default function MobileCaderninho() {
+export default function MobileCaderninho({ onHome }: { onHome?: () => void }) {
   const data = useData(); const { user, refreshData, commitOperation, logout, isRefreshing, dataError } = data;
   const clientKey = `ivone_pending_client:${user!.id}`; const restoreKey = `ivone_pending_restore:${user!.id}`;
   const initial = (): Reply => {
@@ -228,7 +228,7 @@ export default function MobileCaderninho() {
     finally { busy.current = false; setWorking(false); }
   }
   const blocked = reply.state.type === 'blocked';
-  return <><div inert={Boolean(clientForm) || debtorsOpen} aria-hidden={clientForm || debtorsOpen ? true : undefined}><ChatFrame revision={`${messages.length}:${working}`} summary={<FinancialSummary revision={financialRevision} canSelect={!working && ['idle', 'clientMenu', 'followUp'].includes(reply.state.type)} onSelect={selectDebtor} onModalChange={setDebtorsOpen} />} actions={<button disabled={working || reply.state.type !== 'idle'} onClick={() => void send('Sair')}>Sair</button>} footer={<>
+  return <><div inert={Boolean(clientForm) || debtorsOpen} aria-hidden={clientForm || debtorsOpen ? true : undefined}><ChatFrame revision={`${messages.length}:${working}`} summary={<FinancialSummary revision={financialRevision} canSelect={!working && ['idle', 'clientMenu', 'followUp'].includes(reply.state.type)} onSelect={selectDebtor} onModalChange={setDebtorsOpen} />} actions={<>{onHome && <button disabled={working} onClick={onHome}>Início</button>}<button disabled={working || reply.state.type !== 'idle'} onClick={() => void send('Sair')}>Sair</button></>} footer={<>
     <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send(input); }}><input value={input} onChange={event => setInput(event.target.value)} placeholder="Converse com seu Caderninho…" aria-label="Mensagem" maxLength={2000} autoComplete="off" disabled={working || blocked} /><button type="submit" aria-label="Enviar mensagem" disabled={!input.trim() || working || blocked}><ArrowUp size={22} /></button></form>
     {reply.state.type === 'attachment' && <input ref={attachment} hidden aria-label="Arquivo de backup" type="file" accept=".json" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void attach(file); }} />}
     <p className="chat-footer-note">{user?.username === 'Teste local fictício' ? 'Teste local · dados fictícios · só salvo após confirmar.' : 'Só anoto depois da sua confirmação.'}</p>

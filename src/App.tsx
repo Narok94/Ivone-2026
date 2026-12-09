@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useState } from 'react';
-import MobileCaderninho from './components/mobile/MobileCaderninho';
+import MobileHome from './components/mobile/MobileHome';
 import { useData } from './contexto/DataContext';
 import { IvoneLayout } from './components/layout/IvoneLayout';
 
@@ -94,7 +94,7 @@ const App: FC = () => {
     if (!user) {
         return <Login />;
     }
-    if (mobile) return <MobileCaderninho />;
+    if (mobile) return <MobileHome />;
 
     // Standard User View Logic
     return (

@@ -55,7 +55,7 @@ try {
             await fields.nth(0).fill(pin); assert.equal(await page.getByRole('alert').count(), 0);
         }
         await fields.nth(0).fill(pin); await submit.click();
-        if (name === 'desktop') await page.getByText('Nova Venda', { exact: true }).waitFor(); else await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
+        if (name === 'desktop') await page.getByText('Nova Venda', { exact: true }).waitFor(); else await page.getByRole('heading', { name: /Olá, Ivone/ }).waitFor();
         assert.equal((await context.request.get(base + '/api/session')).status(), 200); assert.deepEqual(errors, []);
         await context.close(); console.log('PASS login', name, `${width}x${height}`, 'floral/no panel/no logo, PIN, keyboard simulation, real isolated authentication');
     }

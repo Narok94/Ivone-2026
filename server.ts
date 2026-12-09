@@ -1,4 +1,5 @@
 import express from 'express';
+import { createServer } from 'node:http';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,6 +26,7 @@ export async function startServer({ sandbox = false, port = 3000, host = '0.0.0.
   if (sandbox && (process.env.NODE_ENV !== 'development' || process.env.VERCEL || (pool as any).sandboxOnly !== true)) throw new Error('Modo fictício exige desenvolvimento local e handlers ligados exclusivamente ao banco em memória.');
   if (!sandbox) dotenv.config();
   const app = express();
+  const httpServer = createServer(app);
   const PORT = port;
   let closeFrontend = async () => {};
 
@@ -74,7 +76,7 @@ export async function startServer({ sandbox = false, port = 3000, host = '0.0.0.
 
   if (process.env.NODE_ENV !== 'production' && !demo) {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, ...(sandbox ? { hmr: { server: httpServer } } : {}) },
       appType: 'spa',
     });
     closeFrontend = () => vite.close();
@@ -86,7 +88,7 @@ export async function startServer({ sandbox = false, port = 3000, host = '0.0.0.
   }
 
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve, reject) => {
-    const listening = app.listen(PORT, host, () => resolve(listening));
+    const listening = httpServer.listen(PORT, host, () => resolve(listening));
     listening.once('error', reject);
   });
   const address = server.address();

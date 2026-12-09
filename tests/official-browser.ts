@@ -45,12 +45,12 @@ async function layout(page: Page) {
   });
   assert.equal(result.overflow, false); assert.ok(result.bottom <= result.frameBottom); assert.ok(result.feedBottom <= result.top);
 }
-async function background(page: Page) { await page.evaluate(async () => { const src = getComputedStyle(document.querySelector('.chat-phone')!).backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1]; if (!src) throw new Error('Floral background missing'); const image = new Image(); image.src = src; await image.decode(); }); }
+async function background(page: Page) { await page.evaluate(async () => { const src = getComputedStyle(document.body, '::before').backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1]; if (!src) throw new Error('Floral background missing'); const image = new Image(); image.src = src; await image.decode(); }); }
 async function mobile(context: BrowserContext, width: number, height: number, full: boolean) {
   await pool.reset(); const page = await context.newPage(); const errors: string[] = []; let writes = 0; let clientWrites = 0;
   page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.url().endsWith('/api/operations') && r.method() === 'POST') writes++; if (r.url().includes('/api/clients') && r.method() !== 'GET') clientWrites++; });
   await page.route('https://fonts.googleapis.com/**', r => r.abort()); await page.route('https://fonts.gstatic.com/**', r => r.abort());
-  await page.goto(base + '/?modo=gestao'); assert.equal(await page.locator('.chat-demo').count(), 0); await login(page); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); await waitReady(page); await background(page); await layout(page);
+  await page.goto(base + '/?modo=gestao'); assert.equal(await page.locator('.chat-demo').count(), 0); await login(page); await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); await waitReady(page); await background(page); await layout(page);
   assert.equal(await page.locator('nav, .chat-tools, .chat-editor, .chat-shortcuts, .chat-feed input, .chat-feed select, .chat-feed textarea, .chat-feed fieldset').count(), 0); assert.equal(await page.locator('form').count(), 1); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
   await page.screenshot({ path: `${output}/mobile-${width}x${height}.png` });
   if (full) {
@@ -133,7 +133,7 @@ try {
     await page.screenshot({ path: `${output}/passione-${width}.png` });
   }
   await page.goto(base); await page.getByTitle('Configurações', { exact: true }).click(); const downloadEvent = page.waitForEvent('download'); await page.getByText('Realizar Backup', { exact: true }).click(); const download = await downloadEvent; await download.saveAs(`${output}/backup-fixture.json`);
-  await page.goto(base + '/?modo=gestao'); await page.setViewportSize({ width: 393, height: 852 }); await page.reload(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); assert.equal(await page.locator('nav').count(), 0); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
+  await page.goto(base + '/?modo=gestao'); await page.setViewportSize({ width: 393, height: 852 }); await page.reload(); await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); assert.equal(await page.locator('nav').count(), 0); assert.equal(await page.getByRole('link', { name: 'Gestão completa' }).count(), 0);
   assert.deepEqual(errors, []); console.log('PASS desktop: multi-item atomic sale, explicit cancel, partial receipt, exact cents, stale edit/client regression, clients/reports/history/settings/backup and shared mobile data'); await context.close();
   await pool.reset();
   await pool.query("INSERT INTO clientes(full_name) SELECT 'Pessoa Teste '||lpad(i::text,5,'0') FROM generate_series(1,5000) i");
@@ -141,7 +141,7 @@ try {
   const largeContext = await browser.newContext({ viewport: { width: 393, height: 852 } }); const largePage = await largeContext.newPage();
   const loadedClients: number[] = [];
   largePage.on('response', async r => { if (r.url().includes('/api/operations?mode=chat&') && r.request().method() === 'GET') { const body = await r.json(); loadedClients.push(body.clients.length); } });
-  await largePage.goto(base); await login(largePage); await largePage.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); await waitReady(largePage);
+  await largePage.goto(base); await login(largePage); await largePage.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await largePage.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor(); await waitReady(largePage);
   await say(largePage, 'Consultar cliente Pessoa Teste'); assert.equal(await largePage.locator('.chat-client-options button').filter({ hasText: /^\d+\. / }).count(), 8); const firstChoice = await largePage.locator('.chat-client-options button').first().innerText(); await say(largePage, 'Mais resultados'); assert.notEqual(await largePage.locator('.chat-client-options button').first().innerText(), firstChoice); await say(largePage, 'Cancelar');
   await say(largePage, 'Vendi um Egeo Black para Bruna Costa'); await largePage.getByRole('button', { name: 'Sim, cadastrar', exact: true }).waitFor(); assert.equal(await largePage.locator('.chat-client-options button').filter({ hasText: /^\d+\. / }).count(), 0); await say(largePage, 'Cancelar operação'); assert.equal((await pool.query("SELECT count(*)::int AS n FROM clientes WHERE full_name='Bruna Costa'")).rows[0].n, 0);
   await say(largePage, 'Vendi um Egeo Black para Bruna Costa'); await say(largePage, 'Sim'); await say(largePage, 'Confirmar'); await waitReady(largePage); assert.match(await largePage.locator('.chat-bubble p').last().innerText(), /valor por unidade de Egeo Black/); assert.deepEqual(await counts(), { sales: 0, payments: 0, operations: 0 });

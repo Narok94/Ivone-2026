@@ -42,7 +42,7 @@ try {
       (window as any).setTestViewport = (height: number, top: number) => { view.height = height; view.offsetTop = top; view.dispatchEvent(new Event('resize')); view.dispatchEvent(new Event('scroll')); };
     });
     await page.route('https://fonts.googleapis.com/**', route => route.abort()); await page.route('https://fonts.gstatic.com/**', route => route.abort());
-    await page.goto(base); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
+    await page.goto(base); await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
     const feed = page.getByRole('log'); const header = page.locator('.chat-top'); const footer = page.locator('.chat-footer');
     const wait = () => page.waitForFunction(() => !document.querySelector('.chat-composer input')?.hasAttribute('disabled'));
     const say = async (text: string) => { await wait(); await page.getByLabel('Mensagem', { exact: true }).fill(text); await page.getByRole('button', { name: 'Enviar mensagem', exact: true }).click(); await wait(); };
@@ -99,7 +99,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 393, height: 852 } }); const page = await context.newPage();
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     await page.route('https://fonts.googleapis.com/**', route => route.abort()); await page.route('https://fonts.gstatic.com/**', route => route.abort());
-    await page.goto(base); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
+    await page.goto(base); await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
     const expectTotal = (kind: string, amount: string) => page.waitForFunction(({ kind, amount }) => document.querySelector(`[data-indicator="${kind}"] strong`)?.textContent?.replace(/\s/g, ' ').includes(amount), { kind, amount });
     await expectTotal('sales', '100,25'); await expectTotal('received', '10,75'); await expectTotal('pending', '340,46');
     assert.equal(await page.locator('.mobile-financial-summary').evaluate(el => el.getBoundingClientRect().height < 100), true);
@@ -131,7 +131,7 @@ try {
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
   await page.goto(base + '/?modo=gestao');
-  await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor();
   assert.equal(await page.getByPlaceholder('PIN de 4 números').count(), 0);
   assert.equal(await page.locator('nav, .chat-feed input, .chat-feed select, .chat-feed textarea').count(), 0);
   await page.getByText(/Teste local · dados fictícios/).waitFor();

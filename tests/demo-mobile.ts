@@ -11,7 +11,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => { if (req.url().includes('/api/')) requests.push(req.url()); });
   await page.goto(access.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor({ timeout: 30000 });
   assert.equal(await page.getByPlaceholder('PIN de 4 números').count(), 0);
   assert.equal(await page.locator('nav, .chat-feed input, .chat-feed select, .chat-feed textarea').count(), 0);
   assert.equal(await page.evaluate(() => window.isSecureContext), true);
