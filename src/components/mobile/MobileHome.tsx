@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookHeart, ShoppingBag, HandCoins, LogOut } from 'lucide-react';
+import { ShoppingBag, HandCoins, LogOut } from 'lucide-react';
 import { useData } from '../../contexto/DataContext';
 import type { Client } from '../../types';
 import { apiFetch } from '../../lib/api';
@@ -17,7 +17,7 @@ import './guided-mobile.css';
 type Page = 'home' | 'sale' | 'payment' | 'clients' | 'extratos' | 'detail' | 'edit' | 'new' | 'history' | 'statement' | 'chat';
 export default function MobileHome() {
   const { sales, payments, user, rememberClients, dataError, refreshData, logout } = useData();
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  const logoutDialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<Page>(() => location.hash === '#conversar' || [pendingKey(String(user!.id)), 'ivone_pending_client:' + user!.id, 'ivone_pending_restore:' + user!.id].some(k => sessionStorage.getItem(k)) ? 'chat' : 'home');
   const [person, setPerson] = useState<Client>();
   const [origin, setOrigin] = useState<Page>('home');
@@ -103,7 +103,9 @@ export default function MobileHome() {
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
   return <main ref={viewport} className={`v3-mobile${activeTab ? ' v3-with-tabs' : ''}${page === 'home' ? ' v3-home' : ''}`} inert={modal || undefined}><div className="v3-sheet">
     {page === 'home' && <>
-      <section className="v3-hero"><header className="v3-brand"><span>Passione Beleza</span><span><BookHeart size={20}/> Caderninho</span></header>
+      <section className="v3-hero"><header className="v3-brand"><span>Passione Beleza</span>
+        <button className="v3-logout" aria-haspopup="dialog" onClick={() => logoutDialog.current?.showModal()}><LogOut size={18} aria-hidden="true"/> Sair</button>
+      </header>
       <h1>Olá, Ivone! <span aria-hidden="true">🌸</span></h1><p>O que vamos fazer hoje?</p><time>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</time></section>
       <div className="v3-home-content">
       <FinancialSummary home debtorCount={dataError ? undefined : debtorCount} revision={0} canSelect onModalChange={setModal} onSelect={openClient}/>
@@ -115,15 +117,15 @@ export default function MobileHome() {
       {!dataError && reminders.length > 0 && <section className="v3-reminders"><h3>🔔 Hoje tem cliente pra te pagar</h3>
         {reminders.map(s => <button key={s.clientId} onClick={() => void openClient(s.clientId).catch(e => setNotice(e.message))}>
           <span>{s.dueDate! < day && <small>Atrasado · era dia {dateLabel(s.dueDate!)}</small>}{s.clientName}</span><strong>{currency(balances.get(s.clientId)!)} ›</strong></button>)}</section>}
-      {confirmLogout ? <section className="v3-logout-confirm" role="alertdialog" aria-label="Quer sair do Caderninho?">
-        <p>Quer sair do Caderninho?</p>
-        <div className="v3-row">
-          <button className="v3-primary" onClick={() => void logout()}>Sim, sair</button>
-          <button onClick={() => setConfirmLogout(false)}>Não, ficar</button>
-        </div>
-      </section> : <button className="v3-logout" onClick={() => setConfirmLogout(true)}><LogOut size={18}/> Sair do Caderninho</button>}
       {errorAlert}
       </div>
+      <dialog ref={logoutDialog} className="v3-logout-confirm" aria-labelledby="logout-question">
+        <p id="logout-question">Quer sair do Caderninho?</p>
+        <div className="v3-row">
+          <button className="v3-primary" onClick={() => void logout()}>Sim, sair</button>
+          <button autoFocus onClick={() => logoutDialog.current?.close()}>Não, ficar</button>
+        </div>
+      </dialog>
     </>}
     {(page === 'sale' || page === 'payment') && <GuidedTransaction key={page} kind={page} initialClient={origin === 'detail' ? person : undefined} onBack={() => go(origin)} onDone={message => { go('home'); setNotice(message); }}/>}
     {(page === 'clients' || page === 'extratos') && <>{back('home')}<h1>{page === 'clients' ? 'Clientes' : 'Extratos'}</h1><p>Toque no nome da cliente.</p><ClientPicker onSelect={client => { setStatementOrigin('extratos'); selected(client,page === 'clients' ? 'detail' : 'statement'); }} onCreate={page === 'clients' ? () => go('new') : undefined}/></>}

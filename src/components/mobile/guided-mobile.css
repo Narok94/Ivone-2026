@@ -13,7 +13,6 @@
 .v3-sheet header {font-size:14px;font-weight:700;color:#862052}
 .v3-brand {padding:10px 0 18px;border-bottom:1px solid #edccd9}
 .v3-brand span:first-child {font-family:Georgia,serif;font-size:21px;font-style:italic}
-.v3-brand span:last-child {display:flex;gap:6px;align-items:center;white-space:nowrap;flex-shrink:0}
 .v3-sheet h1 {font-size:clamp(28px,7vw,37px);font-weight:800;letter-spacing:-.045em;line-height:1.15;margin:10px 0 0}
 .v3-sheet h1:focus {outline:none}
 .v3-sheet :is(h1,h3,label) {color:#361629}
@@ -77,7 +76,7 @@ body.v3-lock {position:fixed; inset:0; width:100%; padding:0}
 .v3-sheet header .v3-back {color:#ffe0b8;box-shadow:none}
 .v3-hero .v3-brand {padding:0;border:0;color:#ffdaad}
 .v3-brand span:first-child {font-size:24px}
-.v3-brand span:last-child {padding:7px 11px;border:1px solid #ffffff66;border-radius:99px;background:#ffffff1c;color:white}
+.v3-brand .v3-logout {flex-shrink:0;gap:6px;min-height:44px;padding:7px 14px;border:1px solid #ffffff66;border-radius:99px;background:#ffffff1c;color:white}
 .v3-mobile.v3-home {
   display:grid; grid-template-rows:minmax(0,1fr) auto;
   height:100dvh; overflow:hidden;
@@ -192,7 +191,7 @@ body.v3-lock {position:fixed; inset:0; width:100%; padding:0}
 .v3-sheet .v3-due-picker .v3-chips button {padding:4px;line-height:1.15;text-align:center}
 .v3-payment-fields .v3-count-input + .v3-chips {flex-wrap:nowrap}
 .v3-sheet .v3-count-input + .v3-chips button {padding-inline:9px;font-size:14px}
-.v3-sheet .v3-logout {align-self:center; min-height:48px; padding:10px 20px; border-radius:99px; background:#fff1f6; border:1px solid #e3b7cb; color:#8c1148; font-size:16px}
-.v3-logout-confirm {display:grid; gap:10px; border:1px solid #e3b7cb; border-radius:20px; background:#fff; padding:16px; text-align:center}
+.v3-logout-confirm[open] {display:grid; gap:10px; width:min(360px, calc(100% - 32px)); margin:auto; border:1px solid #e3b7cb; border-radius:20px; background:#fff; padding:16px; text-align:center}
+.v3-logout-confirm::backdrop {background:#36162966}
 .v3-logout-confirm p {font-size:18px; font-weight:700; color:#661033}
 .v3-logout-confirm .v3-row button {min-height:52px; justify-content:center; font-size:17px}

@@ -70,6 +70,10 @@ try {
     await page.screenshot({path:'test-results/guided/' + name + '.png'});
   };
   await capture('inicio');
+  await page.locator('.v3-brand').getByRole('button', {name:'Sair', exact:true}).click();
+  const logoutDialog = page.getByRole('dialog', {name:'Quer sair do Caderninho?'});
+  await logoutDialog.getByRole('button', {name:'Não, ficar'}).click();
+  await logoutDialog.waitFor({state:'hidden'});
   await click('Nova venda'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('venda-1'); await click('Cliente nova');
   await fill('Nome completo','Ana Martins'); await fill('Telefone (opcional)','11912345678');
   await fill('Rua','Rua das Flores'); await fill('Número','123'); await fill('Bairro','Centro'); await fill('Referência (se quiser)','Perto da praça');
