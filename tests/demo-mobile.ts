@@ -11,9 +11,9 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => { if (req.url().includes('/api/')) requests.push(req.url()); });
   await page.goto(access.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.getByRole('button', { name: 'Conversar com o Caderninho', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Conversar', exact: true }).click(); await page.getByRole('heading', { name: 'Caderninho', exact: true }).waitFor({ timeout: 30000 });
   assert.equal(await page.getByPlaceholder('PIN de 4 números').count(), 0);
-  assert.equal(await page.locator('nav, .chat-feed input, .chat-feed select, .chat-feed textarea').count(), 0);
+  assert.equal(await page.locator('nav:not(.mobile-tab-bar), .chat-feed input, .chat-feed select, .chat-feed textarea').count(), 0);
   assert.equal(await page.evaluate(() => window.isSecureContext), true);
   await page.getByText(/Teste local · dados fictícios/).waitFor();
   const say = async (text: string) => {
@@ -23,7 +23,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('.chat-composer input')?.hasAttribute('disabled'));
   };
   await say('Vendi dois perfumes pra Maria por 300 reais, ela pagou 100 e ficou devendo 200.');
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Confirmar venda', exact: true }).waitFor();
   assert.match(await page.locator('.chat-summary-text').last().innerText(), /200,00/);
   await say('Confirmar');
   assert.match(await page.locator('.chat-bubble p').last().innerText(), /Anotado com carinho/);

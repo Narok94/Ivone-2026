@@ -7,7 +7,7 @@ Capturas de 393 × 852 pixels com dados fictícios. A venda tem dois produtos, u
 | Acesso | [Login](login.png) · [Início](inicio.png) |
 | Nova venda | [Cliente](venda-1.png) · [Produto](venda-2.png) · [Quantidade e valor](venda-3.png) · [Pagamento](venda-4.png) · [Confirmação](venda-5.png) |
 | Recebimento | [Cliente](recebimento-1.png) · [Valor e forma](recebimento-2.png) · [Confirmação](recebimento-3.png) |
-| Consulta | [Clientes](clientes.png) · [Ficha](ficha.png) · [Extrato](extrato.png) |
+| Consulta | [Clientes](clientes.png) · [Ficha](ficha.png) · [Extratos](extratos.png) · [Extrato da cliente](extrato.png) |
 | Conversa | [Chat](chat.png) |
 
 ## Diferenças em relação ao protótipo

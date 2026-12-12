@@ -28,7 +28,19 @@ try {
   await page.setViewportSize({width:393,height:852});
   const capture = async (name: string) => {
     await noOverflow();
-    assert.ok(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth));
+    const surface = page.locator('main, .chat-phone').last();
+    assert.ok(await surface.evaluate(el => el.scrollWidth <= el.clientWidth));
+    const tabs: Record<string, string> = { inicio:'Início', clientes:'Clientes', chat:'Conversar', extratos:'Extratos' };
+    const nav = page.getByRole('navigation', {name:'Navegação principal'});
+    if (tabs[name]) {
+      assert.equal(await nav.locator('button[aria-current="page"]').innerText(), tabs[name]);
+      assert.equal(await nav.getByRole('button').count(), 4);
+    } else assert.equal(await nav.count(), 0);
+    if (name === 'inicio') {
+      assert.ok(await surface.evaluate(el => el.scrollHeight === el.clientHeight));
+      const actions = (await page.locator('.v3-actions').boundingBox())!;
+      assert.ok(actions.y + actions.height <= (await nav.boundingBox())!.y);
+    }
     await page.screenshot({path:'test-results/guided/' + name + '.png'});
   };
   await click('Nova venda'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('venda-1'); await click('Cliente nova');
@@ -66,8 +78,8 @@ try {
 
   await click('Recebimento'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('recebimento-1'); await click('‹ Voltar');
   await page.getByText('1 cliente ›').waitFor(); await capture('inicio');
-  await click('Conversar com o Caderninho'); await page.getByLabel('Mensagem', {exact:true}).waitFor(); await page.screenshot({path:'test-results/guided/chat.png'});
-  await page.goto('http://127.0.0.1:' + address.port);
+  await click('Conversar'); await page.getByLabel('Mensagem', {exact:true}).waitFor(); await capture('chat');
+  await click('Extratos'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('extratos');
   await click('Clientes'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('clientes'); await fill('Buscar pelo nome','Martins'); await page.getByRole('button',{name:/Ana Martins/}).click();
   await capture('ficha'); await click('Editar cadastro'); await fill('Nome completo','Ana Ferreira');
   await pool.query("UPDATE clientes SET cpf='12345678900',street='Rua de teste',phone='11987654321',city='São Paulo' WHERE id=$1",[client.id]);

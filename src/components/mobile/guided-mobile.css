@@ -76,7 +76,7 @@
 .v3-sheet .v3-hero h1 {color:white;margin-top:18px}
 .v3-sheet .v3-hero p {color:#ffe1eb;font-size:18px}
 .v3-hero time {display:block;margin-top:10px;color:#ffdcaf;text-transform:uppercase;letter-spacing:.07em;font-size:13px;font-weight:700}
-.v3-card,.v3-menu button {border-radius:22px;box-shadow:0 6px 18px #6812370c}
+.v3-card {border-radius:22px;box-shadow:0 6px 18px #6812370c}
 .v3-overview {margin-top:-44px;z-index:1;gap:3px;padding:15px 17px;box-shadow:0 9px 24px #68123721}
 .v3-overview > span {font-weight:700;color:#785569}
 .v3-total {line-height:1.15}
@@ -89,16 +89,10 @@
 .v3-debt span {border-radius:20px;background:#ffe5ee;padding:3px 9px;font-size:14px}
 .v3-actions button {background:linear-gradient(140deg,#bc195e,#7c0d40);color:white;gap:2px;border:0;padding:12px 14px;border-radius:21px;font-size:20px}
 .v3-actions button:last-child {background:linear-gradient(140deg,#098659,#075c3d)}
-.v3-actions button svg,.v3-menu button > svg:first-child,.v3-option svg {width:38px;height:38px;border-radius:50%;padding:8px;background:#ffffff32}
+.v3-actions button svg,.v3-option svg {width:38px;height:38px;border-radius:50%;padding:8px;background:#ffffff32}
 .v3-actions button svg {margin-bottom:4px}
 .v3-actions small {color:white;font-size:14px;line-height:1.25}
 .v3-actions button {justify-content:flex-start}
-.v3-menu {display:grid;gap:8px}
-.v3-menu button {padding:9px 12px}
-.v3-menu button > svg:first-child {background:#efe4ff;color:#773ca2}
-.v3-menu button:nth-child(2) > svg:first-child {background:#dff1ff;color:#126a99}
-.v3-menu button:nth-child(3) > svg:first-child {background:#ffe7d6;color:#995000}
-.v3-menu button > svg:last-child {margin-left:auto;width:18px;color:#ad7890}
 .v3-recent {padding:2px 14px}
 .v3-recent .v3-line:last-child {border:0}
 .v3-recent strong,.v3-entry b {color:#8c1148}
@@ -126,8 +120,3 @@
 .v3-client-due,.v3-client-clear {margin-left:auto;text-align:right;flex-shrink:0}
 .v3-sheet .v3-client-clear {color:#075c3d}
 .v3-sheet .v3-client-due {color:#8c1148}
-
-.v3-movement {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;padding:9px 0}
-.v3-movement + .v3-movement {border-top:1px solid #f4dfe9}
-.v3-movement .v3-avatar {font-weight:800;color:#8c1148}
-.v3-movement .is-clear {color:#075c3d}
