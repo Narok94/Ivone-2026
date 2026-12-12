@@ -42,35 +42,23 @@ try {
         assert.ok(field.y >= 0 && field.y + field.height <= rect.y + 1);
       }
     }
-    const tabs: Record<string, string> = { inicio:'Início', aviso:'Início', clientes:'Clientes', chat:'Conversar', extratos:'Extratos' };
+    const tabs: Record<string, string> = { inicio:'Início', aviso:'Início', clientes:'Clientes', chat:'Conversar', relatorios:'Relatórios' };
     const nav = page.getByRole('navigation', {name:'Navegação principal'});
     if (tabs[name]) {
       assert.equal(await nav.locator('button[aria-current="page"]').innerText(), tabs[name]);
       assert.equal(await nav.getByRole('button').count(), 4);
     } else assert.equal(await nav.count(), 0);
     if (name === 'inicio') {
-      assert.ok(await surface.evaluate(el => el.scrollHeight === el.clientHeight));
-      const hero = page.locator('.v3-hero');
-      const summary = page.locator('.v3-overview');
-      const card = (await summary.boundingBox())!;
-      const header = (await hero.boundingBox())!;
-      assert.ok(card.y > header.y + header.height);
-      for (const delta of [500, -500]) {
-        await page.evaluate(distance => {
-          window.scrollBy(0, distance);
-          document.querySelector('.v3-home')!.scrollBy(0, distance);
-          document.querySelector('.v3-home-content')!.scrollBy(0, distance);
-        }, delta);
-        assert.deepEqual(await hero.boundingBox(), header);
-        assert.deepEqual(await summary.boundingBox(), card);
-      }
-      const actions = (await page.locator('.v3-actions').boundingBox())!;
-      assert.ok(actions.y + actions.height <= (await nav.boundingBox())!.y);
+      const bar = await nav.boundingBox();
+      await surface.evaluate(el => el.scrollTo(0, el.scrollHeight));
+      assert.deepEqual(await nav.boundingBox(), bar);
+      assert.ok((await page.locator('.moves').boundingBox())!.y + (await page.locator('.moves').boundingBox())!.height <= bar!.y);
+      await surface.evaluate(el => el.scrollTo(0,0));
     }
     await page.screenshot({path:'test-results/guided/' + name + '.png'});
   };
   await capture('inicio');
-  await page.locator('.v3-brand').getByRole('button', {name:'Sair', exact:true}).click();
+  await page.locator('.brand').getByRole('button', {name:'Sair', exact:true}).click();
   const logoutDialog = page.getByRole('dialog', {name:'Quer sair do Caderninho?'});
   await logoutDialog.getByRole('button', {name:'Não, ficar'}).click();
   await logoutDialog.waitFor({state:'hidden'});
@@ -106,7 +94,7 @@ try {
   const client = (await pool.query("SELECT * FROM clientes WHERE full_name='Ana Martins'")).rows[0];
   const ledger = async () => (await pool.query('SELECT (SELECT COUNT(*)::int FROM vendas WHERE client_id=$1) AS vendas,(SELECT COUNT(*)::int FROM pagamentos WHERE client_id=$1) AS pagamentos,(SELECT SUM(amount)::text FROM pagamentos WHERE client_id=$1) AS recebido',[client.id])).rows[0];
   assert.deepEqual(await ledger(), { vendas:2,pagamentos:1,recebido:'10.00' });
-  await page.getByText('1 cliente ›').waitFor();
+  await page.locator('.notice .row-line').first().waitFor();
 
   await click('Recebimento'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('recebimento-1'); await click('‹ Voltar');
   const maria = (await pool.query("SELECT id FROM clientes WHERE full_name='Maria'")).rows[0].id;
@@ -115,12 +103,12 @@ try {
     items:[{productName:'Hidratante',quantity:1,unitCents:8000}]});
   const receive = (amountCents:number) => executeFinancial(pool,'fixture',{kind:'payment',operationId:crypto.randomUUID(),confirmed:true,clientId:maria,date:today(),amountCents});
   await receive(1000);
-  await page.reload(); await page.getByText('2 clientes ›').waitFor();
-  const reminders = page.locator('.v3-reminders button');
-  assert.match(await reminders.nth(0).innerText(),/Atrasado[\s\S]*Maria[\s\S]*70,00/i);
+  await page.reload(); await page.locator('.notice .row-line').nth(1).waitFor();
+  const reminders = page.locator('.notice .row-line');
+  assert.match(await reminders.nth(0).innerText(),/Maria[\s\S]*Atrasado[\s\S]*70,00/i);
   assert.match(await reminders.nth(1).innerText(),/Ana Martins[\s\S]*40,02/);
   await capture('aviso');
-  await receive(7000); await page.reload(); await page.getByText('1 cliente ›').waitFor();
+  await receive(7000); await page.reload(); await reminders.first().waitFor();
   assert.equal(await reminders.count(),1);
   await reminders.click();
   await page.getByRole('button', {name:'Copiar endereço'}).waitFor();
@@ -129,12 +117,12 @@ try {
   await click('Alterar data'); await fill('Nova data',afterDays(today(),-2)); await click('Salvar data');
   await page.getByText('Data atualizada.').waitFor();
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM vendas WHERE due_date=$1',[afterDays(today(),-2)])).rows[0].n,2);
-  await click('‹ Voltar'); await click('Início'); await page.getByText(/Atrasado · era dia/).waitFor();
-  await page.locator('.v3-reminders button').click(); await click('Alterar data'); await click('Remover data'); await page.getByText('Data removida.').waitFor();
-  await click('‹ Voltar'); await page.getByRole('button',{name:/Maria/}).click(); await capture('ficha-sem-endereco');
-  await click('‹ Voltar'); await click('Início'); assert.equal(await page.locator('.v3-reminders').count(),0);
+  await click('‹ Voltar'); await click('Início'); await page.getByText(/Atrasado · era dia/i).waitFor();
+  await page.locator('.notice .row-line').click(); await click('Alterar data'); await click('Remover data'); await page.getByText('Data removida.').waitFor();
+  await click('‹ Voltar'); await click('Clientes'); await page.getByRole('button',{name:/Maria/}).click(); await capture('ficha-sem-endereco');
+  await click('‹ Voltar'); await click('Início'); assert.equal(await page.locator('.notice').count(),0);
   await click('Conversar'); await page.getByLabel('Mensagem', {exact:true}).waitFor(); await capture('chat');
-  await click('Extratos'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('extratos');
+  await click('Relatórios'); await page.getByRole('heading',{name:'Relatórios'}).waitFor(); await capture('relatorios');
   await click('Clientes'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('clientes'); await fill('Buscar pelo nome','Martins'); await page.getByRole('button',{name:/Ana Martins/}).click();
   assert.equal(await page.getByText('Entregar depois das 18h.', {exact:true}).count(),2);
   await capture('ficha'); await click('Editar cadastro'); await fill('Nome completo','Ana Ferreira');
@@ -152,7 +140,8 @@ try {
   await next(); await click('Ainda não pagou'); await click('Amanhã'); await click('Pagou tudo'); await click('Pix'); assert.equal(await page.locator('.v3-due-picker').count(),0); await capture('pago-integral'); await next(); await click('Confirmar venda');
   await page.getByRole('status').filter({hasText:'Venda registrada'}).waitFor();
   assert.deepEqual(await ledger(),{vendas:3,pagamentos:3,recebido:'65.03'});
-  await click('Extratos'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
+  await click('Clientes'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
+  await click('Extrato de pagamentos');
   assert.equal(await page.locator('article').count(),6);
   assert.equal(await page.locator('article:not(.payment)').getByText('Entregar depois das 18h.', {exact:true}).count(),2);
   assert.doesNotMatch(await page.locator('article:not(.payment)').allTextContents().then(rows => rows.join(' ')), /Pix|Cartão|Dinheiro/);

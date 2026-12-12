@@ -21,7 +21,7 @@ export function demoGateway(access: DemoAccess) {
     const cookie = req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith('__Host-ivone_demo='))?.slice('__Host-ivone_demo='.length);
     if (!matches(cookie)) return res.status(403).send('Abra o link privado da demonstração.');
     // No admin, backups, restore, PIN login, legacy APIs, source files or dev server.
-    const allowed = req.method === 'GET' ? req.path === '/' || /^\/assets\/[\w.-]+$/.test(req.path) || ['/logo-ivone.png', '/api/session', '/api/operations'].includes(req.path)
+    const allowed = req.method === 'GET' ? req.path === '/' || (req.path === '/api/clients' && (typeof req.query.q === 'string' || (typeof req.query.id === 'string' && req.query.id.length > 0))) || /^\/assets\/[\w.-]+$/.test(req.path) || ['/logo-ivone.png', '/passione-beleza.png', '/mobile-wave.svg', '/mobile-chart.svg', '/api/session', '/api/operations'].includes(req.path)
       : req.method === 'POST' ? ['/api/clients', '/api/operations', '/api/logout'].includes(req.path)
       : req.method === 'PUT' && req.path === '/api/clients';
     if (!allowed) return res.status(404).json({ message: 'Recurso indisponível nesta demonstração fictícia.' });

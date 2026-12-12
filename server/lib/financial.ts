@@ -43,21 +43,40 @@ export async function withFinancialLock<T>(pool: any, work: (db: any) => Promise
   finally { db.release(discard ? new Error('Transaction failed') : undefined); }
 }
 export const clientRow = (r: any) => ({ id: r.id, fullName: r.full_name, phone: r.phone ?? '', email: r.email ?? '', street: r.street ?? '', neighborhood: r.neighborhood ?? '', city: r.city ?? '', state: r.state ?? '', cep: r.cep ?? '', number: r.number ?? '', complement: r.complement ?? '', cpf: r.cpf ?? '', observation: r.observation ?? '' });
+// Receipts link the product rows of a single purchase. Older imports have only a ledger date.
+async function namedLedger(db: any) {
+  const receiptRows = (key: 'saleIds' | 'paymentIds') => `SELECT operation_id, created_at,
+    jsonb_array_elements_text(result->'${key}') AS item_id FROM operacoes_financeiras
+    WHERE result->>'kind' IN ('sale','payment')`;
+  const sales = (await db.query(`WITH receipts AS (${receiptRows('saleIds')})
+    SELECT v.*, v.sale_date::text AS sale_date, v.due_date::text AS due_date,
+      c.full_name, r.operation_id, r.created_at AS receipt_time
+    FROM vendas v JOIN clientes c ON c.id=v.client_id LEFT JOIN receipts r ON r.item_id=v.id::text
+    ORDER BY v.sale_date DESC,v.id`)).rows.map((r: any) => ({ ...saleRow(r), clientName: r.full_name,
+      receiptId: r.operation_id ?? undefined, recordedAt: r.receipt_time?.toISOString() }));
+  const payments = (await db.query(`WITH receipts AS (${receiptRows('paymentIds')})
+    SELECT p.*, p.payment_date::text AS payment_date, c.full_name, r.created_at AS receipt_time
+    FROM pagamentos p JOIN clientes c ON c.id=p.client_id LEFT JOIN receipts r ON r.item_id=p.id::text
+    ORDER BY p.payment_date DESC,p.id`)).rows.map((r: any) => ({ ...paymentRow(r), clientName: r.full_name,
+      recordedAt: r.receipt_time?.toISOString() }));
+  return { sales, payments };
+}
 export async function readFinancialSnapshot(pool: any, clientIds?: string[]) {
   const db = await pool.connect();
   let discard = false;
   try {
     await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const clients = (await db.query(clientIds ? 'SELECT * FROM clientes WHERE id=ANY($1::uuid[]) ORDER BY full_name,id' : 'SELECT * FROM clientes ORDER BY full_name, id', clientIds ? [clientIds] : undefined)).rows.map(clientRow);
-    const sales = (await db.query(clientIds ? 'SELECT v.*,v.due_date::text AS due_date,v.sale_date::text AS sale_date,c.full_name AS client_name FROM vendas v JOIN clientes c ON c.id=v.client_id ORDER BY v.sale_date DESC,v.id' : 'SELECT *,due_date::text AS due_date,sale_date::text AS sale_date FROM vendas ORDER BY vendas.sale_date DESC,vendas.id')).rows.map((r: any) => ({ ...saleRow(r), ...(clientIds ? { clientName: r.client_name } : {}) }));
-    const payments = (await db.query(clientIds ? 'SELECT p.*,p.payment_date::text AS payment_date,c.full_name AS client_name FROM pagamentos p JOIN clientes c ON c.id=p.client_id ORDER BY p.payment_date DESC,p.id' : 'SELECT *,payment_date::text AS payment_date FROM pagamentos ORDER BY pagamentos.payment_date DESC,pagamentos.id')).rows.map((r: any) => ({ ...paymentRow(r), ...(clientIds ? { clientName: r.client_name } : {}) }));
+    const { sales, payments } = clientIds ? await namedLedger(db) : {
+      sales: (await db.query('SELECT *,due_date::text AS due_date,sale_date::text AS sale_date FROM vendas ORDER BY vendas.sale_date DESC,vendas.id')).rows.map(saleRow),
+      payments: (await db.query('SELECT *,payment_date::text AS payment_date FROM pagamentos ORDER BY pagamentos.payment_date DESC,pagamentos.id')).rows.map(paymentRow),
+    };
     await db.query('COMMIT'); return { clients, sales, payments };
   } catch (error) { discard = true; try { await db.query('ROLLBACK'); } catch {} throw error; }
   finally { db.release(discard ? new Error('Transaction failed') : undefined); }
 }
 async function snapshot(db: any, op: { clientId: string; operationId: string }, replayed: boolean, ids: { saleIds?: string[]; paymentIds?: string[] } = {}): Promise<FinancialResult> {
-  const sales = (await db.query('SELECT v.*,v.due_date::text AS due_date,v.sale_date::text AS sale_date,c.full_name AS client_name FROM vendas v JOIN clientes c ON c.id=v.client_id ORDER BY v.sale_date DESC,v.id')).rows.map((row: any) => ({ ...saleRow(row), clientName: row.client_name }));
-  const payments = (await db.query('SELECT *, payment_date::text AS payment_date FROM pagamentos ORDER BY pagamentos.payment_date DESC, pagamentos.id')).rows.map(paymentRow);
+  const { sales, payments } = await namedLedger(db);
   return { ...ids, sales, payments, clientId: op.clientId, balanceCents: clientBalance(sales, payments, op.clientId), operationId: op.operationId, replayed };
 }
 export async function executeFinancial(pool: any, userId: string, raw: unknown): Promise<FinancialResult> {

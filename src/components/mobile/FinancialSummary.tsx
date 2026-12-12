@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ShoppingBag, HandCoins, Wallet, ChevronRight, Search } from 'lucide-react';
+import { Coins, ShoppingBag, HandCoins, Wallet, ChevronRight, Search } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { currency } from '../../lib/finance';
 import { DEBTOR_PAGE_SIZE, type DebtorPage, type FinancialOverview } from '../../lib/mobile-financial';
@@ -8,8 +8,8 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common';
 import './financial-summary.css';
 
-export function FinancialSummary({ revision, canSelect, onSelect, onModalChange, debtorCount, home = false }: {
-  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void; home?: boolean; debtorCount?: number;
+export function FinancialSummary({ revision, canSelect, onSelect, onModalChange, home = false }: {
+  revision: number; canSelect: boolean; onSelect: (id: string) => Promise<void>; onModalChange: (open: boolean) => void; home?: boolean;
 }) {
   const [overview, setOverview] = useState<FinancialOverview | null>(null);
   const [overviewError, setOverviewError] = useState(''); const [retry, setRetry] = useState(0);
@@ -52,11 +52,12 @@ export function FinancialSummary({ revision, canSelect, onSelect, onModalChange,
   }
   const value = (amount: number | undefined) => amount === undefined ? '—' : currency(amount);
   return <>
-    {home ? <section className="v3-card v3-overview"><span>Total a receber das clientes</span>
-      <strong className={'v3-total' + (overview?.pendingCents === 0 ? ' v3-income' : '')}>{value(overview?.pendingCents)}</strong>
-      {overview?.pendingCents === 0 && <b className="v3-income">Tudo pago, nada devendo!</b>}
-      <div className="v3-metrics"><div><small>Vendido no mês</small><b>{value(overview?.salesCents)}</b></div><div><small>Já recebido</small><b>{value(overview?.receivedCents)}</b></div></div>
-      <button className="v3-debt" onClick={() => { setQuery(''); setOpen(true); }}>Quem está devendo <span>{debtorCount !== undefined && (debtorCount + (debtorCount === 1 ? ' cliente' : ' clientes'))} ›</span></button>{overviewError && <button onClick={() => setRetry(n => n+1)}>{overviewError} Tentar novamente</button>}</section> : <section className="mobile-financial-summary" aria-label="Resumo financeiro">
+    {home ? <section className="card summary" aria-label="Resumo financeiro">
+      <div className="top"><span className="coins"><Coins/></span><div><div className="label">Total a receber das clientes</div>
+        <strong className="total">{value(overview?.pendingCents)}</strong></div><img className="chart" alt="" src="/mobile-chart.svg"/></div>
+      <div className="mini"><div className="pink"><ShoppingBag/><div><small>Vendido no mês</small><b>{value(overview?.salesCents)}</b></div></div>
+        <div className="green"><Wallet/><div><small>Já recebido</small><b>{value(overview?.receivedCents)}</b></div></div></div>
+      {overviewError && <button onClick={() => setRetry(n => n+1)}>{overviewError} Tentar novamente</button>}</section> : <section className="mobile-financial-summary" aria-label="Resumo financeiro">
       <div className="mobile-financial-card" data-indicator="sales"><span><ShoppingBag size={14} aria-hidden="true" />Vendas do mês</span><strong>{value(overview?.salesCents)}</strong></div>
       <div className="mobile-financial-card" data-indicator="received"><span><HandCoins size={14} aria-hidden="true" />Recebido no mês</span><strong>{value(overview?.receivedCents)}</strong></div>
       <button type="button" className="mobile-financial-card mobile-financial-pending" data-indicator="pending" data-clear={overview?.pendingCents === 0} aria-haspopup="dialog" onClick={() => { setQuery(''); setOpen(true); }}><span><Wallet size={14} aria-hidden="true" />Total a receber</span><strong>{value(overview?.pendingCents)}</strong>{overview?.pendingCents === 0 && <small>Tudo pago!</small>}</button>

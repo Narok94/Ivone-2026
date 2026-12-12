@@ -15,6 +15,8 @@ export interface Client {
 }
 
 export interface Sale {
+  receiptId?: string;
+  recordedAt?: string;
   clientName?: string;
   id: string;
   clientId: string;
@@ -29,6 +31,7 @@ export interface Sale {
 }
 
 export interface Payment {
+  recordedAt?: string;
   clientName?: string;
   id: string;
   clientId: string;

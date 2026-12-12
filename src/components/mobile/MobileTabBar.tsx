@@ -1,12 +1,12 @@
 import React from 'react';
-import { House, UsersRound, MessagesSquare, ReceiptText } from 'lucide-react';
+import { House, UsersRound, MessagesSquare, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import './mobile-tab-bar.css';
 
 const tabs = [
   { page: 'home', label: 'Início', Icon: House },
   { page: 'clients', label: 'Clientes', Icon: UsersRound },
   { page: 'chat', label: 'Conversar', Icon: MessagesSquare },
-  { page: 'extratos', label: 'Extratos', Icon: ReceiptText },
+  { page: 'reports', label: 'Relatórios', Icon: ChartNoAxesColumnIncreasing },
 ] as const;
 
 export type MobileTab = typeof tabs[number]['page'];
