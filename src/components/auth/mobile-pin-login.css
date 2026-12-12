@@ -1,0 +1,54 @@
+.pin-login {
+  position: fixed; inset: 0; height: 100dvh; overflow: auto;
+  color: #fff8f4;
+  background: url('../../assets/floral.svg') right -48px top 42px / 340px auto no-repeat,
+    radial-gradient(circle at 8% 7%, #ffdaa8a6 0 1px, transparent 2px),
+    radial-gradient(circle at 69% 5%, #ffdaa87a 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 92% 23%, #ffdaa8a6 0 1px, transparent 2px),
+    radial-gradient(ellipse at bottom right, #d78098, transparent 64%),
+    linear-gradient(154deg, #4d082a 0%, #771037 37%, #ac4a6b 100%);
+}
+.pin-login-content {
+  min-height: 100%; max-width: 428px; margin: auto; display: flex; flex-direction: column;
+  justify-content: center; gap: clamp(16px, 3.3dvh, 30px);
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+.pin-welcome { padding-inline: 4px; }
+.pin-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #ffe1af; }
+.pin-brand span:first-child { font: italic bold clamp(20px, 6vw, 24px)/1.15 Georgia, serif; }
+.pin-brand span:last-child { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e8bb9c96; border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.pin-divider { display: flex; align-items: center; gap: 9px; color: #efd09e; margin: 16px 0 12px; }
+.pin-divider::before,.pin-divider::after { content: ''; height: 1px; background: #eac48e8a; flex: 1; }
+.pin-welcome h1 { color: #fff5ed; font: italic bold clamp(38px, 11vw, 46px)/1.1 Georgia, serif; margin: 0; }
+.pin-welcome h1 span { font-size: .57em; vertical-align: middle; }
+.pin-welcome p { margin: 6px 0 0; color: #ffe7e6; }
+.pin-panel { padding: 25px 14px 24px; border: 1px solid #fff4ec; border-radius: 30px; background: #fffaf7f7; box-shadow: 0 16px 42px #47092138; text-align: center; color: #55112e; }
+.pin-panel h2 { font: bold clamp(22px, 6vw, 26px)/1.25 Georgia,serif; margin: 0; }
+.pin-dots { display: flex; justify-content: center; gap: 16px; margin: 18px auto 12px; }
+.pin-dots span { width: 22px; height: 22px; border-radius: 50%; background: #f4d9e1; border: 1px solid #cb98aa; }
+.pin-dots span[data-filled] { background: #7c103e; border: 2px solid #c39b54; }
+.pin-dots[data-wrong] { animation: pin-shake .36s ease-in-out; }
+.pin-dots[data-wrong] span { background: #b52b48; border-color: #952338; }
+@keyframes pin-shake { 25%,75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .pin-dots[data-wrong] { animation: none; } }
+.pin-feedback { display: grid; align-items: center; min-height: 46px; margin: 0 auto 12px; color: #704555; font-size: 15px; line-height: 1.35; }
+.pin-feedback p { margin: 0; }
+.pin-feedback .pin-error { color: #9b1739; font-weight: 600; }
+.pin-feedback .pin-lockout { background: #fff0cf; border: 1px solid #ebcc92; border-radius: 12px; color: #6a4310; padding: 7px 10px; }
+.pin-pad { display: grid; grid-template-columns: repeat(3,minmax(64px,78px)); justify-content: center; gap: 10px 14px; padding: 0; margin: 0; border: 0; }
+.pin-pad button { min-height: 66px; border: 1px solid #e7c6d1; border-radius: 48%; background: linear-gradient(#fff, #fbe7ed); color: #641338; box-shadow: 0 3px 7px #67143b12; font: 600 30px/1 system-ui,sans-serif; touch-action: manipulation; }
+.pin-pad button:nth-last-child(2) { grid-column: 2; }
+.pin-pad button:last-child { display: grid; place-items: center; background: #76103a; color: #fff3e9; }
+.pin-pad button:enabled:active { background: #79103a; color: white; border-color: #d4a956; }
+.pin-pad button:focus-visible { outline: 3px solid #986625; outline-offset: 2px; }
+.pin-pad:disabled { opacity: .52; }
+.pin-login footer { text-align: center; color: white; font: 600 13px/1.4 Georgia, serif; text-shadow: 0 1px 4px #5d1838; }
+@media (max-height: 690px) {
+  .pin-login-content { gap: 10px; }
+  .pin-divider { margin: 6px 0; }
+  .pin-panel { padding: 13px 10px; }
+  .pin-dots { margin: 10px auto 4px; }
+  .pin-feedback { min-height: 28px; margin-bottom: 8px; }
+  .pin-pad { row-gap: 5px; }
+  .pin-pad button { min-height: 64px; }
+}

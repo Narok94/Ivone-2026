@@ -20,6 +20,7 @@ import { PaymentForm } from './components/forms/PaymentForm';
 
 // Common Components
 import { Modal } from './components/common/Modal';
+import { MobilePinLogin } from './components/auth/MobilePinLogin';
 import { Login } from './components/auth/Login';
 
 // Types
@@ -92,7 +93,7 @@ const App: FC = () => {
     }
 
     if (!user) {
-        return <Login />;
+        return mobile ? <MobilePinLogin /> : <Login />;
     }
     if (mobile) return <MobileHome />;
 

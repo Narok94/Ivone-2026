@@ -21,7 +21,7 @@ interface DataContextType extends DataSnapshot {
   refreshData: () => Promise<DataSnapshot>;
   rememberClients: (clients: Client[]) => void;
   user: { id: string | number; username: string } | null;
-  login: (pin: string) => Promise<{ success: boolean; message?: string }>;
+  login: (pin: string) => Promise<{ success: boolean; message?: string; status?: number; retryAfter?: string | null }>;
   logout: () => Promise<void>;
 }
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -67,7 +67,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const data = await (await apiFetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'Ivone', pin }) })).json();
       if (!data.success) return { success: false, message: data.message || 'Não foi possível entrar.' };
       ready.current = false; setCsrfToken(data.csrfToken); setUser(data.user); return { success: true };
-    } catch (error: any) { return { success: false, message: error.message || 'Erro de conexão.' }; }
+    } catch (error: any) { return { success: false, message: error.message || 'Erro de conexão.', status: error instanceof ApiError ? error.status : undefined, retryAfter: error instanceof ApiError ? error.retryAfter : undefined }; }
   };
   const logout = async () => { await apiFetch('/api/logout', { method: 'POST' }); setCsrfToken(null); ready.current = false; cachedClients.current = []; setUser(null); setClients([]); setSales([]); setPayments([]); setDataError(null); };
   const addClient = useCallback(async (client: Omit<Client, 'id'>) => { revision.current++; const saved = await (await apiFetch('/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(client) })).json(); revision.current++; setClients(old => [...old, saved]); }, []);

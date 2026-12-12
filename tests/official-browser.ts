@@ -25,6 +25,11 @@ const output = 'test-results/official'; mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || 'msedge' });
 const counts = async () => (await pool.query('SELECT (SELECT count(*)::int FROM vendas) AS sales,(SELECT count(*)::int FROM pagamentos) AS payments,(SELECT count(*)::int FROM operacoes_financeiras) AS operations')).rows[0] as any;
 async function login(page: Page) {
+  await page.getByRole('heading', {name:/Olá, Ivone/}).waitFor();
+  if (await page.getByRole('group', {name:'Teclado do PIN'}).count()) {
+    for (const digit of pin) await page.getByRole('button', {name:digit, exact:true}).click();
+    return;
+  }
   await page.getByPlaceholder('PIN de 4 números').fill(pin);
   await page.getByRole('button', { name: /Acessar Caderninho/ }).click();
 }
@@ -103,7 +108,7 @@ async function mobile(context: BrowserContext, width: number, height: number, fu
     assert.equal(await page.locator('nav:not(.mobile-tab-bar), .chat-tools, .chat-editor, .chat-shortcuts, .chat-feed input, .chat-feed select, .chat-feed textarea').count(), 0);
   } else { await say(page, 'Venda Maria perfume 80'); await say(page, 'Ainda não pagou'); await layout(page); await say(page, 'Cancelar'); assert.equal(writes, 0); }
   await page.setViewportSize({ width, height: Math.min(height, 420) }); await page.getByRole('textbox', { name: 'Mensagem', exact: true }).focus(); await layout(page); await page.setViewportSize({ width, height });
-  const cookie = (await context.cookies()).find(c => c.name === 'ivone_session')!; assert.equal(cookie.httpOnly, true); assert.equal(cookie.sameSite, 'Strict'); await page.getByRole('button', { name: 'Sair', exact: true }).click(); await page.getByPlaceholder('PIN de 4 números').waitFor(); assert.equal((await context.request.get(base + '/api/operations')).status(), 401); assert.equal((await context.request.get(base + '/api/operations', { headers: { Cookie: `${cookie.name}=${cookie.value}` } })).status(), 401);
+  const cookie = (await context.cookies()).find(c => c.name === 'ivone_session')!; assert.equal(cookie.httpOnly, true); assert.equal(cookie.sameSite, 'Strict'); await page.getByRole('button', { name: 'Sair', exact: true }).click(); await page.getByRole('group', {name:'Teclado do PIN'}).waitFor(); assert.equal((await context.request.get(base + '/api/operations')).status(), 401); assert.equal((await context.request.get(base + '/api/operations', { headers: { Cookie: `${cookie.name}=${cookie.value}` } })).status(), 401);
   assert.deepEqual(errors, []); console.log(`PASS conversational mobile ${width}x${height}${full ? ': client lifecycle, guided multi-item/partial sale, corrections/deletions, reports/history/settings/restore, lost responses and reload' : ': direct authenticated chat, confirmation/cancel, layout and logout'}`); await context.close();
 }
 
