@@ -65,6 +65,7 @@ export type FinancialOperation = {
   operationId: string; confirmed: true;
   kind: 'sale' | 'payment' | 'edit_sale' | 'edit_payment' | 'delete_sale' | 'delete_payment';
   clientId: string; date: string; observation: string; items?: FinancialItem[];
+  dueDate?: string | null;
   receivedCents?: number; amountCents?: number; targetId?: string; allowCredit?: boolean;
 };
 export type FinancialResult = { sales: Sale[]; payments: Payment[]; clientId: string; balanceCents: number; replayed: boolean; operationId: string; saleIds?: string[]; paymentIds?: string[] };

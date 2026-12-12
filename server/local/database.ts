@@ -10,6 +10,7 @@ const ready = (async () => {
     CREATE TABLE usuarios (id integer PRIMARY KEY,username text,pin text NOT NULL);`);
   await db.exec(readFileSync(new URL('../../db/001_financial_operations.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../../db/003_client_search.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../db/004_sale_due_date.sql', import.meta.url), 'utf8'));
   await db.query('INSERT INTO usuarios VALUES ($1,$2,$3)', [990094, 'Teste local fictício', '0000']);
   for (const name of ['Maria', 'Jessica']) await db.query('INSERT INTO clientes (full_name,observation) VALUES ($1,$2)', [name, 'Cliente fictícia para testes locais']);
 })();

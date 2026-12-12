@@ -1,3 +1,6 @@
+import { today } from '../src/lib/finance';
+import { afterDays } from '../src/lib/due-dates';
+import { executeFinancial } from '../server/lib/financial';
 import assert from 'node:assert/strict';
 import { chromium, devices, webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -30,7 +33,16 @@ try {
     await noOverflow();
     const surface = page.locator('main, .chat-phone').last();
     assert.ok(await surface.evaluate(el => el.scrollWidth <= el.clientWidth));
-    const tabs: Record<string, string> = { inicio:'Início', clientes:'Clientes', chat:'Conversar', extratos:'Extratos' };
+    const footer = page.locator('.v3-footer');
+    if (await footer.count()) {
+      const rect = (await footer.boundingBox())!;
+      assert.ok(rect.y >= 0 && rect.y + rect.height <= 853);
+      if (name === 'venda-5') {
+        const field = (await page.locator('#sale-note').boundingBox())!;
+        assert.ok(field.y >= 0 && field.y + field.height <= rect.y + 1);
+      }
+    }
+    const tabs: Record<string, string> = { inicio:'Início', aviso:'Início', clientes:'Clientes', chat:'Conversar', extratos:'Extratos' };
     const nav = page.getByRole('navigation', {name:'Navegação principal'});
     if (tabs[name]) {
       assert.equal(await nav.locator('button[aria-current="page"]').innerText(), tabs[name]);
@@ -43,9 +55,11 @@ try {
     }
     await page.screenshot({path:'test-results/guided/' + name + '.png'});
   };
+  await capture('inicio');
   await click('Nova venda'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('venda-1'); await click('Cliente nova');
   await fill('Nome completo','Ana Martins'); await fill('Telefone (opcional)','11912345678');
-  await click('Revisar cadastro'); await click('Confirmar cadastro');
+  await fill('Rua','Rua das Flores'); await fill('Número','123'); await fill('Bairro','Centro'); await fill('Referência (se quiser)','Perto da praça');
+  await capture('cadastro-endereco'); await click('Revisar cadastro'); await click('Confirmar cadastro');
   await fill('Nome do produto','Perfume floral'); await capture('venda-2'); await next();
   await click('Aumentar quantidade'); await fill('Valor unitário (R$)','15,01'); await capture('venda-3');
   const keyboardLayout = await page.evaluate(() => {
@@ -64,11 +78,11 @@ try {
   assert.ok(keyboardLayout, 'O teclado deve deixar o valor e o botão visíveis.');
   await click('＋ Adicionar outro produto'); await fill('Nome do produto','Creme de mãos'); await next();
   await fill('Valor unitário (R$)','20'); await next();
-  await click('Pagou uma parte'); await fill('Valor recebido (R$)','10'); await click('Cartão'); await click('3x'); await capture('venda-4'); await next();
+  await click('Pagou uma parte'); await fill('Valor recebido (R$)','10'); await click('Cartão'); await click('3x'); await click('Hoje'); await capture('venda-4'); await next();
   const review = await page.locator('main').innerText();
   for (const pattern of [/50,02/, /40,02/, /3,34/, /3,33/, /Perfume floral/, /Creme de mãos/]) assert.match(review,pattern);
   await click('Corrigir alguma coisa'); await next(); await noOverflow();
-  await capture('venda-5');
+  await page.getByPlaceholder('Ex.: entregar na sexta').fill('Entregar depois das 18h.'); await capture('venda-5');
   await page.getByRole('button',{name:'Confirmar venda'}).dblclick();
   await page.getByRole('status').filter({hasText:'Venda registrada'}).waitFor();
   const client = (await pool.query("SELECT * FROM clientes WHERE full_name='Ana Martins'")).rows[0];
@@ -77,26 +91,50 @@ try {
   await page.getByText('1 cliente ›').waitFor();
 
   await click('Recebimento'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('recebimento-1'); await click('‹ Voltar');
-  await page.getByText('1 cliente ›').waitFor(); await capture('inicio');
+  const maria = (await pool.query("SELECT id FROM clientes WHERE full_name='Maria'")).rows[0].id;
+  const late = afterDays(today(),-1);
+  await executeFinancial(pool,'fixture',{kind:'sale',operationId:crypto.randomUUID(),confirmed:true,clientId:maria,date:late,dueDate:late,
+    items:[{productName:'Hidratante',quantity:1,unitCents:8000}]});
+  const receive = (amountCents:number) => executeFinancial(pool,'fixture',{kind:'payment',operationId:crypto.randomUUID(),confirmed:true,clientId:maria,date:today(),amountCents});
+  await receive(1000);
+  await page.reload(); await page.getByText('2 clientes ›').waitFor();
+  const reminders = page.locator('.v3-reminders button');
+  assert.match(await reminders.nth(0).innerText(),/Atrasado[\s\S]*Maria[\s\S]*70,00/i);
+  assert.match(await reminders.nth(1).innerText(),/Ana Martins[\s\S]*40,02/);
+  await capture('aviso');
+  await receive(7000); await page.reload(); await page.getByText('1 cliente ›').waitFor();
+  assert.equal(await reminders.count(),1);
+  await reminders.click(); await capture('ficha-endereco');
+  await click('Copiar endereço'); await page.getByText('Endereço copiado.').waitFor();
+  await click('Alterar data'); await fill('Nova data',afterDays(today(),-2)); await click('Salvar data');
+  await page.getByText('Data atualizada.').waitFor();
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM vendas WHERE due_date=$1',[afterDays(today(),-2)])).rows[0].n,2);
+  await click('‹ Voltar'); await click('Início'); await page.getByText(/Atrasado · era dia/).waitFor();
+  await page.locator('.v3-reminders button').click(); await click('Alterar data'); await click('Remover data'); await page.getByText('Data removida.').waitFor();
+  await click('‹ Voltar'); await page.getByRole('button',{name:/Maria/}).click(); await capture('ficha-sem-endereco');
+  await click('‹ Voltar'); await click('Início'); assert.equal(await page.locator('.v3-reminders').count(),0);
   await click('Conversar'); await page.getByLabel('Mensagem', {exact:true}).waitFor(); await capture('chat');
   await click('Extratos'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('extratos');
   await click('Clientes'); await page.getByRole('button',{name:/Maria/}).waitFor(); await capture('clientes'); await fill('Buscar pelo nome','Martins'); await page.getByRole('button',{name:/Ana Martins/}).click();
+  assert.equal(await page.getByText('Entregar depois das 18h.', {exact:true}).count(),2);
   await capture('ficha'); await click('Editar cadastro'); await fill('Nome completo','Ana Ferreira');
   await pool.query("UPDATE clientes SET cpf='12345678900',street='Rua de teste',phone='11987654321',city='São Paulo' WHERE id=$1",[client.id]);
   const before = (await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0];
+  await fill('Bairro','Centro Novo');
   await click('Revisar cadastro'); await click('Confirmar cadastro'); await page.getByText('Cadastro atualizado.').waitFor();
-  assert.deepEqual((await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0],{...before,full_name:'Ana Ferreira'});
+  assert.deepEqual((await pool.query('SELECT * FROM clientes WHERE id=$1',[client.id])).rows[0],{...before,full_name:'Ana Ferreira',neighborhood:'Centro Novo'});
   await click('Recebimento'); await page.getByRole('button',{name:/Pagou tudo/}).click(); await click('Cartão'); await click('3x'); await capture('recebimento-2'); await next(); await capture('recebimento-3');
   assert.match(await page.locator('main').innerText(),/Saldo restante:.*0,00/);
   await click('Confirmar recebimento'); await page.getByRole('status').filter({hasText:'Recebimento registrado'}).waitFor();
   assert.deepEqual(await ledger(),{vendas:2,pagamentos:2,recebido:'50.02'});
   await click('Nova venda'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
   await click('Perfume floral'); await next(); assert.equal(await page.getByLabel('Valor unitário (R$)').inputValue(),'15,01');
-  await next(); await click('Pagou tudo'); await click('Pix'); await next(); await click('Confirmar venda');
+  await next(); await click('Ainda não pagou'); await click('Amanhã'); await click('Pagou tudo'); await click('Pix'); assert.equal(await page.locator('.v3-due-picker').count(),0); await capture('pago-integral'); await next(); await click('Confirmar venda');
   await page.getByRole('status').filter({hasText:'Venda registrada'}).waitFor();
   assert.deepEqual(await ledger(),{vendas:3,pagamentos:3,recebido:'65.03'});
   await click('Extratos'); await fill('Buscar pelo nome','Ferreira'); await page.getByRole('button',{name:/Ana Ferreira/}).click();
   assert.equal(await page.locator('article').count(),6);
+  assert.equal(await page.locator('article:not(.payment)').getByText('Entregar depois das 18h.', {exact:true}).count(),2);
   assert.doesNotMatch(await page.locator('article:not(.payment)').allTextContents().then(rows => rows.join(' ')), /Pix|Cartão|Dinheiro/);
   assert.match(await page.locator('article.payment').allTextContents().then(rows => rows.join(' ')), /Cartão em 3x/);
   await page.getByText('Tudo pago, nada devendo!', {exact:true}).waitFor();

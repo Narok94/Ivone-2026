@@ -18,6 +18,7 @@ export interface Sale {
   clientName?: string;
   id: string;
   clientId: string;
+  dueDate?: string | null;
   saleDate: string; 
   productCode: string;
   productName: string;

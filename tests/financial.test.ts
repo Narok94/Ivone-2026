@@ -28,6 +28,15 @@ test('financial transactions on isolated PostgreSQL, never Neon', async t => {
       const unpaid = await executeFinancial(pool, '99', sale()); assert.equal(unpaid.balanceCents, 23000);
       const paid = await executeFinancial(pool, '99', { operationId: randomUUID(), confirmed: true, kind: 'payment', clientId: clientIds[0], date: '2026-10-11', observation: '', amountCents: 5000 }); assert.equal(paid.balanceCents, 18000);
     });
+    await t.test('saves the agreed date for partial and unpaid sales, omits it for paid sales and preserves notes on the receipt', async () => {
+      for (const receivedCents of [0,1234,23000]) {
+        await pool.reset();
+        const result = await executeFinancial(pool,'99',sale({receivedCents,dueDate:'2026-12-19',observation:'Entregar na sexta'}));
+        assert.ok(result.sales.every(row => row.dueDate === (receivedCents === 23000 ? null : '2026-12-19') && row.observation === 'Entregar na sexta'));
+        if (receivedCents) assert.equal(result.payments[0].observation,'Entregar na sexta');
+      }
+      assert.throws(() => validateOperation(sale({dueDate:'2026-02-30'})));
+    });
     await t.test('failure in a later item rolls back earlier items, payments and receipt', async () => {
       await pool.reset(); pool.fail = 'Falhar';
       await assert.rejects(executeFinancial(pool, '99', sale({ receivedCents: 2000, items: [{ productName: 'Perfume', productCode: '', quantity: 1, unitCents: 15000 }, { productName: 'Falhar', productCode: '', quantity: 2, unitCents: 4000 }] })));

@@ -21,6 +21,8 @@ export function validateOperation(raw: any): FinancialOperation {
     if (total > MAX_CENTS) throw new FinancialError('Total fora do limite permitido.');
     op.receivedCents = raw.receivedCents ?? 0;
     if (!Number.isSafeInteger(op.receivedCents) || op.receivedCents < 0 || op.receivedCents > total || (raw.kind === 'edit_sale' && op.receivedCents !== 0)) throw new FinancialError('Confira o valor recebido.');
+    if (raw.dueDate != null && !validDate(raw.dueDate)) throw new FinancialError('Confira a data combinada.');
+    if (raw.dueDate !== undefined && (raw.kind === 'edit_sale' || op.receivedCents !== total)) op.dueDate = raw.dueDate;
     if (op.receivedCents > 0 && op.date > today()) throw new FinancialError('Confira a data: um recebimento não pode ser registrado no futuro.');
   }
   if (raw.kind === 'payment' || raw.kind === 'edit_payment') {
@@ -30,7 +32,7 @@ export function validateOperation(raw: any): FinancialOperation {
   }
   return op;
 }
-export const saleRow = (r: any) => ({ id: r.id, clientId: r.client_id, saleDate: typeof r.sale_date === 'string' ? r.sale_date.slice(0, 10) : r.sale_date.toISOString().slice(0, 10), productName: r.product_name, productCode: r.product_code ?? '', quantity: r.quantity, unitPrice: Number(decimal(cents(r.unit_price))), total: Number(decimal(cents(r.total))), observation: r.observation ?? '' });
+export const saleRow = (r: any) => ({ id: r.id, clientId: r.client_id, dueDate: r.due_date ?? null, saleDate: typeof r.sale_date === 'string' ? r.sale_date.slice(0, 10) : r.sale_date.toISOString().slice(0, 10), productName: r.product_name, productCode: r.product_code ?? '', quantity: r.quantity, unitPrice: Number(decimal(cents(r.unit_price))), total: Number(decimal(cents(r.total))), observation: r.observation ?? '' });
 export const paymentRow = (r: any) => ({ id: r.id, clientId: r.client_id, paymentDate: typeof r.payment_date === 'string' ? r.payment_date.slice(0, 10) : r.payment_date.toISOString().slice(0, 10), amount: Number(decimal(cents(r.amount))), observation: r.observation ?? '' });
 export const FINANCIAL_LOCK = 754631;
 export async function withFinancialLock<T>(pool: any, work: (db: any) => Promise<T>): Promise<T> {
@@ -47,14 +49,14 @@ export async function readFinancialSnapshot(pool: any, clientIds?: string[]) {
   try {
     await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const clients = (await db.query(clientIds ? 'SELECT * FROM clientes WHERE id=ANY($1::uuid[]) ORDER BY full_name,id' : 'SELECT * FROM clientes ORDER BY full_name, id', clientIds ? [clientIds] : undefined)).rows.map(clientRow);
-    const sales = (await db.query(clientIds ? 'SELECT v.*,v.sale_date::text AS sale_date,c.full_name AS client_name FROM vendas v JOIN clientes c ON c.id=v.client_id ORDER BY v.sale_date DESC,v.id' : 'SELECT *,sale_date::text AS sale_date FROM vendas ORDER BY vendas.sale_date DESC,vendas.id')).rows.map((r: any) => ({ ...saleRow(r), ...(clientIds ? { clientName: r.client_name } : {}) }));
+    const sales = (await db.query(clientIds ? 'SELECT v.*,v.due_date::text AS due_date,v.sale_date::text AS sale_date,c.full_name AS client_name FROM vendas v JOIN clientes c ON c.id=v.client_id ORDER BY v.sale_date DESC,v.id' : 'SELECT *,due_date::text AS due_date,sale_date::text AS sale_date FROM vendas ORDER BY vendas.sale_date DESC,vendas.id')).rows.map((r: any) => ({ ...saleRow(r), ...(clientIds ? { clientName: r.client_name } : {}) }));
     const payments = (await db.query(clientIds ? 'SELECT p.*,p.payment_date::text AS payment_date,c.full_name AS client_name FROM pagamentos p JOIN clientes c ON c.id=p.client_id ORDER BY p.payment_date DESC,p.id' : 'SELECT *,payment_date::text AS payment_date FROM pagamentos ORDER BY pagamentos.payment_date DESC,pagamentos.id')).rows.map((r: any) => ({ ...paymentRow(r), ...(clientIds ? { clientName: r.client_name } : {}) }));
     await db.query('COMMIT'); return { clients, sales, payments };
   } catch (error) { discard = true; try { await db.query('ROLLBACK'); } catch {} throw error; }
   finally { db.release(discard ? new Error('Transaction failed') : undefined); }
 }
 async function snapshot(db: any, op: { clientId: string; operationId: string }, replayed: boolean, ids: { saleIds?: string[]; paymentIds?: string[] } = {}): Promise<FinancialResult> {
-  const sales = (await db.query('SELECT *, sale_date::text AS sale_date FROM vendas ORDER BY vendas.sale_date DESC, vendas.id')).rows.map(saleRow);
+  const sales = (await db.query('SELECT v.*,v.due_date::text AS due_date,v.sale_date::text AS sale_date,c.full_name AS client_name FROM vendas v JOIN clientes c ON c.id=v.client_id ORDER BY v.sale_date DESC,v.id')).rows.map((row: any) => ({ ...saleRow(row), clientName: row.client_name }));
   const payments = (await db.query('SELECT *, payment_date::text AS payment_date FROM pagamentos ORDER BY pagamentos.payment_date DESC, pagamentos.id')).rows.map(paymentRow);
   return { ...ids, sales, payments, clientId: op.clientId, balanceCents: clientBalance(sales, payments, op.clientId), operationId: op.operationId, replayed };
 }
@@ -86,11 +88,11 @@ export async function executeFinancial(pool: any, userId: string, raw: unknown):
       if (op.amountCents! > available && !op.allowCredit) throw new FinancialError('O pagamento gera crédito. Confira e confirme esse crédito explicitamente.');
     }
     const ids = { saleIds: [] as string[], paymentIds: [] as string[] };
-    if (op.kind === 'sale') for (const item of op.items!) { const row = (await db.query('INSERT INTO vendas (client_id,sale_date,product_name,quantity,unit_price,total,observation,product_code) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id', [op.clientId, op.date, item.productName, item.quantity, decimal(item.unitCents), decimal(lineTotal(item.quantity, item.unitCents)), op.observation, item.productCode])).rows[0]; ids.saleIds.push(row.id); }
+    if (op.kind === 'sale') for (const item of op.items!) { const row = (await db.query('INSERT INTO vendas (client_id,sale_date,product_name,quantity,unit_price,total,observation,product_code,due_date) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id', [op.clientId, op.date, item.productName, item.quantity, decimal(item.unitCents), decimal(lineTotal(item.quantity, item.unitCents)), op.observation, item.productCode, op.dueDate ?? null])).rows[0]; ids.saleIds.push(row.id); }
     if ((op.kind === 'sale' && op.receivedCents! > 0) || op.kind === 'payment') { const row = (await db.query('INSERT INTO pagamentos (client_id,payment_date,amount,observation) VALUES ($1,$2,$3,$4) RETURNING id', [op.clientId, op.date, decimal(op.kind === 'sale' ? op.receivedCents! : op.amountCents!), op.observation])).rows[0]; ids.paymentIds.push(row.id); }
     if (op.kind === 'edit_sale') {
       const item = op.items![0];
-      await db.query('UPDATE vendas SET client_id=$1,sale_date=$2,product_name=$3,quantity=$4,unit_price=$5,total=$6,observation=$7,product_code=$8 WHERE id=$9', [op.clientId, op.date, item.productName, item.quantity, decimal(item.unitCents), decimal(lineTotal(item.quantity, item.unitCents)), op.observation, item.productCode, op.targetId]);
+      await db.query('UPDATE vendas SET client_id=$1,sale_date=$2,product_name=$3,quantity=$4,unit_price=$5,total=$6,observation=$7,product_code=$8,due_date=CASE WHEN $10 THEN $11::date ELSE due_date END WHERE id=$9', [op.clientId, op.date, item.productName, item.quantity, decimal(item.unitCents), decimal(lineTotal(item.quantity, item.unitCents)), op.observation, item.productCode, op.targetId, op.dueDate !== undefined, op.dueDate ?? null]);
     }
     if (op.kind === 'edit_payment') await db.query('UPDATE pagamentos SET client_id=$1,payment_date=$2,amount=$3,observation=$4 WHERE id=$5', [op.clientId, op.date, decimal(op.amountCents!), op.observation, op.targetId]);
     if (op.kind === 'delete_sale') await db.query('DELETE FROM vendas WHERE id=$1', [op.targetId]);

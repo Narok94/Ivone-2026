@@ -3,11 +3,13 @@ import { BookHeart, ShoppingBag, HandCoins } from 'lucide-react';
 import { useData } from '../../contexto/DataContext';
 import type { Client } from '../../types';
 import { apiFetch } from '../../lib/api';
-import { cents, clientBalance, currency, dateLabel } from '../../lib/finance';
+import { cents, clientBalance, currency, dateLabel, today } from '../../lib/finance';
 import { pendingKey } from '../../lib/pending-operation';
 import MobileCaderninho from './MobileCaderninho';
 import { ClientEditor, ClientPicker } from './GuidedClients';
 import { GuidedTransaction } from './GuidedTransaction';
+import { ClientContact } from './ClientContact';
+import { dueAccounts } from '../../lib/due-dates';
 import { FinancialSummary } from './FinancialSummary';
 import { MobileTabBar, type MobileTab } from './MobileTabBar';
 import './guided-mobile.css';
@@ -41,7 +43,7 @@ export default function MobileHome() {
     const resizeForKeyboard = () => {
       resize();
       const field = document.activeElement;
-      if (field instanceof HTMLInputElement && viewport.current?.contains(field)) {
+      if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && viewport.current?.contains(field)) {
         field.scrollIntoView({ block: 'nearest' });
       }
     };
@@ -51,12 +53,23 @@ export default function MobileHome() {
     return () => { view.removeEventListener('resize', resizeForKeyboard); view.removeEventListener('scroll', resize); };
   }, [page]);
   useEffect(() => { viewport.current?.scrollTo(0, 0); }, [page]);
-  const debtorCount = useMemo(() => {
-    const balances = new Map<string, number>();
-    for (const sale of sales) balances.set(sale.clientId, (balances.get(sale.clientId) ?? 0) + cents(sale.total));
-    for (const payment of payments) balances.set(payment.clientId, (balances.get(payment.clientId) ?? 0) - cents(payment.amount));
-    return [...balances.values()].filter(value => value > 0).length;
-  }, [sales, payments]);
+  const { balances, scheduled } = useMemo(() => dueAccounts(sales,payments), [sales,payments]);
+  const debtorCount = [...balances.values()].filter(amount => amount > 0).length;
+  const [day,setDay] = useState(today);
+  useEffect(() => {
+    if (page !== 'home') return;
+    const update = () => setDay(today());
+    update();
+    const timer = window.setInterval(update, 30000);
+    document.addEventListener('visibilitychange',update);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange',update); };
+  },[page]);
+  const reminders = scheduled.filter(s => s.dueDate! <= day);
+  async function openClient(id:string) {
+    const [client] = await (await apiFetch('/api/clients?id='+encodeURIComponent(id))).json();
+    if (!client) throw new Error('Cliente não encontrada.');
+    selected(client,'detail');
+  }
   const balance = person && clientBalance(sales,payments,person.id);
   const summary = <div className={'v3-card' + (!dataError && balance === 0 ? ' is-clear' : '')}>{(balance ?? 0) < 0 ? 'Crédito da cliente' : balance === 0 && !dataError ? 'Saldo da cliente' : 'Saldo devedor'}<strong className="v3-total">{dataError ? 'Indisponível' : currency(Math.abs(balance ?? 0))}</strong>{!dataError && balance === 0 && <b>Tudo pago, nada devendo!</b>}</div>;
   const back = (target: Page) => <button className="v3-back" onClick={() => go(target)}>‹ Voltar</button>;
@@ -71,31 +84,30 @@ export default function MobileHome() {
   if (page === 'chat') return <MobileCaderninho onNavigate={navigate}/>;
   const activeTab = page === 'home' || page === 'clients' || page === 'extratos' ? page : undefined;
   const movements = person && (page === 'detail' || page === 'history' || page === 'statement') ? [
-    ...sales.filter(s => s.clientId === person.id).map(s => ({id:'s'+s.id, date:s.saleDate, name:s.quantity + ' × ' + s.productName, value:cents(s.total), note: /^(Pix|Dinheiro|Cartão(?: em .*)?)$/i.test(s.observation.trim()) ? '' : s.observation, payment:false})),
+    ...sales.filter(s => s.clientId === person.id).map(s => ({id:'s'+s.id, date:s.saleDate, name:s.quantity + ' × ' + s.productName, value:cents(s.total), note: s.observation.replace(/^(?:Pix|Dinheiro|Cartão(?: em [^\n]*)?)(?:\n|$)/i, ''), payment:false})),
     ...(page === 'statement' ? payments.filter(p => p.clientId === person.id).map(p => ({id:'p'+p.id,date:p.paymentDate,name:'Recebimento',value:cents(p.amount),note:p.observation,payment:true})) : [])
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
   return <main ref={viewport} className={activeTab ? "v3-mobile v3-with-tabs" : "v3-mobile"} inert={modal || undefined}><div className="v3-sheet">
     {page === 'home' && <>
       <section className="v3-hero"><header className="v3-brand"><span>Passione Beleza</span><span><BookHeart size={20}/> Caderninho</span></header>
       <h1>Olá, Ivone! <span aria-hidden="true">🌸</span></h1><p>O que vamos fazer hoje?</p><time>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</time></section>
-      <FinancialSummary home debtorCount={dataError ? undefined : debtorCount} revision={0} canSelect onModalChange={setModal} onSelect={async id => {
-        const [client] = await (await apiFetch('/api/clients?id='+encodeURIComponent(id))).json();
-        if (!client) throw new Error('Cliente não encontrada.');
-        selected(client,'detail');
-      }}/>
+      <FinancialSummary home debtorCount={dataError ? undefined : debtorCount} revision={0} canSelect onModalChange={setModal} onSelect={openClient}/>
       {notice && <div role="status" className="v3-success">{notice}</div>}
       <div className="v3-actions">
         <button aria-label="Nova venda" onClick={() => start('sale','home')}><ShoppingBag/><b>Nova venda</b><small>Anotar uma compra</small></button>
         <button aria-label="Recebimento" onClick={() => start('payment','home')}><HandCoins/><b>Recebimento</b><small>Anotar um pagamento</small></button>
       </div>
+      {!dataError && reminders.length > 0 && <section className="v3-reminders"><h3>🔔 Hoje tem cliente pra te pagar</h3>
+        {reminders.map(s => <button key={s.clientId} onClick={() => void openClient(s.clientId).catch(e => setNotice(e.message))}>
+          <span>{s.dueDate! < day && <small>Atrasado · era dia {dateLabel(s.dueDate!)}</small>}{s.clientName}</span><strong>{currency(balances.get(s.clientId)!)} ›</strong></button>)}</section>}
     </>}
     {(page === 'sale' || page === 'payment') && <GuidedTransaction key={page} kind={page} initialClient={origin === 'detail' ? person : undefined} onBack={() => go(origin)} onDone={message => { go('home'); setNotice(message); }}/>}
     {(page === 'clients' || page === 'extratos') && <>{back('home')}<h1>{page === 'clients' ? 'Clientes' : 'Extratos'}</h1><p>Toque no nome da cliente.</p><ClientPicker onSelect={client => { setStatementOrigin('extratos'); selected(client,page === 'clients' ? 'detail' : 'statement'); }} onCreate={page === 'clients' ? () => go('new') : undefined}/></>}
     {(page === 'edit' || page === 'new') && <ClientEditor person={page === 'edit' ? person : undefined} onBack={() => go(page === 'edit' ? 'detail' : 'clients')} onSaved={client => { selected(client,'detail'); setNotice(page === 'new' ? 'Cliente cadastrada.' : 'Cadastro atualizado.'); }}/>}
-    {page === 'detail' && person && <>{back('clients')}<h1>{person.fullName}</h1>{person.phone && <p>{person.phone}</p>}{notice && <div role="status" className="v3-success">{notice}</div>}{summary}
+    {page === 'detail' && person && <>{back('clients')}<ClientContact person={person} due={!dataError ? scheduled.find(s => s.clientId === person.id) : undefined} edit={() => go('edit')} refresh={refreshData}/>{notice && <div role="status" className="v3-success">{notice}</div>}{summary}
       <div className="v3-actions"><button onClick={() => start('sale','detail')}><ShoppingBag/> Nova venda</button><button onClick={() => start('payment','detail')}><HandCoins/> Recebimento</button></div>
       <button onClick={() => go('history')}>Histórico de compras</button><button onClick={() => { setStatementOrigin('detail'); go('statement'); }}>Extrato de pagamentos</button><button onClick={() => go('edit')}>Editar cadastro</button>
-      {!dataError && movements.length > 0 && <><h3>Últimas compras</h3><div className="v3-card v3-recent">{movements.slice(0,3).map(row => <div className="v3-line" key={row.id}><span>{row.name}<small>{dateLabel(row.date)}</small></span><strong>{currency(row.value)}</strong></div>)}</div></>}</>}
+      {!dataError && movements.length > 0 && <><h3>Últimas compras</h3><div className="v3-card v3-recent">{movements.slice(0,3).map(row => <div className="v3-line" key={row.id}><span>{row.name}<small>{dateLabel(row.date)}</small>{row.note && <small>{row.note}</small>}</span><strong>{currency(row.value)}</strong></div>)}</div></>}</>}
     {(page === 'history' || page === 'statement') && person && <>{back(page === 'statement' ? statementOrigin : 'detail')}<h1>{page === 'history' ? 'Histórico de compras' : 'Extrato de pagamentos'}</h1><p>{person.fullName}</p>{summary}
       {!dataError && !movements.length && <p>Nenhum lançamento encontrado.</p>}
       {movements.map(row => <article className={'v3-card v3-entry' + (row.payment ? ' payment' : '')} key={row.id}><small>{dateLabel(row.date)} · {row.payment ? 'Pagamento' : 'Compra'}</small><div className="v3-line"><strong>{row.name}</strong><b>{row.payment && '+'}{currency(row.value)}</b></div>{row.note && <small>{row.note}</small>}</article>)}</>}

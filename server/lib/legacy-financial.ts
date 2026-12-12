@@ -16,7 +16,7 @@ export async function legacyFinancial(pool: any, userId: string, req: any, res: 
     const kind = req.method === 'POST' ? resource : `${req.method === 'PUT' ? 'edit' : 'delete'}_${resource}`;
     const op: any = { operationId: raw.operationId, confirmed: true, kind, targetId, clientId: source.clientId, date: resource === 'sale' ? source.saleDate : source.paymentDate, observation: source.observation ?? '' };
     if (req.method !== 'DELETE') {
-      if (resource === 'sale') { op.items = [{ productName: source.productName, productCode: source.productCode ?? '', quantity: source.quantity, unitCents: cents(source.unitPrice) }]; op.receivedCents = 0; }
+      if (resource === 'sale') { op.dueDate = source.dueDate; op.items = [{ productName: source.productName, productCode: source.productCode ?? '', quantity: source.quantity, unitCents: cents(source.unitPrice) }]; op.receivedCents = 0; }
       else { op.amountCents = cents(source.amount); op.allowCredit = raw.allowCredit === true; }
     }
     const result = await executeFinancial(pool, userId, op);

@@ -3,7 +3,9 @@ import { CircleCheck, Clock3, Coins } from 'lucide-react';
 import type { Client } from '../../types';
 import { useData } from '../../contexto/DataContext';
 import { ApiError } from '../../lib/api';
-import { brCents, cents, clientBalance, currency, decimal, lineTotal, MAX_CENTS, today, type FinancialOperation } from '../../lib/finance';
+import { brCents, cents, clientBalance, currency, decimal, lineTotal, MAX_CENTS, today, validDate, type FinancialOperation } from '../../lib/finance';
+import { DuePicker } from './DuePicker';
+import { dueLabel } from '../../lib/due-dates';
 import { ClientEditor, ClientPicker } from './GuidedClients';
 
 const blankItem = () => ({ name: '', quantity: 1, price: '', code: '' });
@@ -36,6 +38,8 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
   const [parts, setParts] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [note, setNote] = useState('');
   const [credit, setCredit] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -52,6 +56,7 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
   const count = Number(parts);
   const cardValid = Number.isSafeInteger(count) && count > 0 && count <= received;
   const methodText = received > 0 ? method === 'Cartão' && cardValid ? 'Cartão em ' + count + 'x · ' + installmentLabel(received, count) : method : '';
+  const observation = [methodText, sale && note.trim()].filter(Boolean).join('\n');
   const validPayment = sale && paid === 'Ainda não pagou' || ((!sale || !!paid) && received > 0 && received <= MAX_CENTS && (!sale || paid !== 'Pagou uma parte' || received < total) && (!excess || credit) && !!method && (method !== 'Cartão' || cardValid));
   function select(person: Client) {
     if (client?.id !== person.id) { setCredit(false); if (!sale) setAmount(''); }
@@ -72,7 +77,7 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
     busy.current = true; setSaving(true); setError('');
     try {
       const operation: FinancialOperation = pending ?? { operationId: crypto.randomUUID(), confirmed: true, date: today(), clientId: client.id, kind,
-        observation: methodText, ...(sale ? { receivedCents: received, items: items.map(i => ({ productName: i.name.trim(), productCode: i.code, quantity: i.quantity, unitCents: money(i.price) })) } : { amountCents: received, allowCredit: excess && credit }) };
+        observation, ...(sale ? { dueDate: paid === 'Pagou tudo' ? null : dueDate || null, receivedCents: received, items: items.map(i => ({ productName: i.name.trim(), productCode: i.code, quantity: i.quantity, unitCents: money(i.price) })) } : { amountCents: received, allowCredit: excess && credit }) };
       setPending(operation);
       const result = await commitOperation(operation);
       onDone((sale ? 'Venda registrada' : 'Recebimento registrado') + ' para ' + client.fullName + '. ' + (result.balanceCents === 0 ? 'Tudo pago, nada devendo!' : (result.balanceCents < 0 ? 'Crédito' : 'Saldo devedor') + ': ' + currency(Math.abs(result.balanceCents)) + '.'));
@@ -86,8 +91,16 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
   const titles = sale ? ['Para quem é a venda?', 'O que ela comprou?', 'Quantas e quanto custa?', 'A cliente já pagou?', 'Está tudo certo?'] : ['Quem pagou?', 'Quanto você recebeu?', 'Está tudo certo?'];
   const itemList = <div className="v3-card"><h3>Produtos da venda</h3>{items.map((i,n) => <div className="v3-line" key={n}><span>{i.quantity} × {i.name} <small>{currency(money(i.price))} cada</small></span><strong>{currency(itemTotal(i))}</strong>
     {items.length > 1 && step === 3 && <button aria-label={'Corrigir ' + i.name} onClick={() => { setIndex(n); setStep(2); }}>Editar</button>}</div>)}<strong className={total ? "v3-item-total" : "v3-item-total is-clear"}>Total da venda · {currency(total)}{!total && <small>Informe o valor do produto</small>}</strong></div>;
+  const paymentFields = <>
+      {(!sale || paid === 'Pagou uma parte') && <><label className="v3-received-input">Valor recebido (R$)<input inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setCredit(false); }}/></label>{!sale && balance > 0 && <button onClick={() => setAmount(decimal(balance).replace('.',','))}>Pagou tudo · {currency(balance)}</button>}</>}
+      {excess && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)}/> Confirmo o excedente como crédito.</label>}
+      {(!sale || paid && paid !== 'Ainda não pagou') && <><h3>Como ela pagou?</h3><div className="v3-row">{['Pix','Dinheiro','Cartão'].map(m => <button key={m} aria-pressed={method === m} onClick={() => setMethod(m)}>{m}</button>)}</div>
+        {method === 'Cartão' && <><label className="v3-count-input">Em quantas vezes?<input inputMode="numeric" type="number" min="1" step="1" value={parts} onChange={e => setParts(e.target.value)}/></label><div className="v3-chips">{[1,2,3].map(n => <button key={n} aria-label={n + 'x'} aria-pressed={count === n} onClick={() => setParts(String(n))}>{n}x{sale && count === n && cardValid && ' · ' + installmentLabel(received,count)}</button>)}</div>{cardValid && (!sale || count > 3) && <p>{installmentLabel(received,count)}</p>}</>}
+      </>}
+      {sale && paid && paid !== 'Pagou tudo' && <DuePicker partial={paid === 'Pagou uma parte'} value={dueDate} onChange={setDueDate}/>}
+    </>;
   return <>
-    <header><button className="v3-back" disabled={saving || !!pending} onClick={back}>‹ Voltar</button><span>Passo {step} de {last}</span></header>
+    <header className={sale && step >= 4 ? 'v3-sale-heading' : undefined}><button className="v3-back" disabled={saving || !!pending} onClick={back}>‹ Voltar</button><span>Passo {step} de {last}</span></header>
     <div className="v3-progress" aria-hidden="true">{Array.from({length:last},(_,i) => <i key={i} className={i < step ? 'filled' : ''}/>)}</div>
     <small>{sale ? 'Nova venda' : 'Recebimento'}{step > 1 && ' · ' + client?.fullName}</small>
     <h1 tabIndex={-1} ref={heading}>{titles[step-1]}</h1>
@@ -113,21 +126,26 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
         { label: 'Pagou tudo', detail: 'Recebi o valor inteiro', Icon: CircleCheck },
         { label: 'Pagou uma parte', detail: 'Recebi uma entrada', Icon: Coins },
         { label: 'Ainda não pagou', detail: 'Vai pagar depois', Icon: Clock3 }
-      ].map(({label, detail, Icon}) => <button className="v3-option" key={label} aria-label={label} aria-pressed={paid === label} onClick={() => setPaid(label)}><Icon/><span>{label}<small>{detail}</small></span></button>)}
-      {(!sale || paid === 'Pagou uma parte') && <><label>Valor recebido (R$)<input inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setCredit(false); }}/></label>{!sale && balance > 0 && <button onClick={() => setAmount(decimal(balance).replace('.',','))}>Pagou tudo · {currency(balance)}</button>}</>}
-      {excess && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)}/> Confirmo o excedente como crédito.</label>}
-      {(!sale || paid && paid !== 'Ainda não pagou') && <><h3>Como ela pagou?</h3><div className="v3-row">{['Pix','Dinheiro','Cartão'].map(m => <button key={m} aria-pressed={method === m} onClick={() => setMethod(m)}>{m}</button>)}</div>
-        {method === 'Cartão' && <><label>Em quantas vezes?<input inputMode="numeric" type="number" min="1" step="1" value={parts} onChange={e => setParts(e.target.value)}/></label><div className="v3-chips">{[1,2,3].map(n => <button key={n} aria-pressed={count === n} onClick={() => setParts(String(n))}>{n}x</button>)}</div>{cardValid && <p>{installmentLabel(received,count)}</p>}</>}
-      </>}
+      ].map(({label, detail, Icon}) => <React.Fragment key={label}><button className="v3-option" aria-label={label} aria-pressed={paid === label} onClick={() => { setPaid(label); if (label === 'Pagou tudo') setDueDate(''); }}><Icon/><span>{label}<small>{detail}</small></span></button>{paid === label && <div className="v3-payment-fields">{paymentFields}</div>}</React.Fragment>)}
+      {!sale && paymentFields}
       {sale && paid === 'Pagou uma parte' && received >= total && <p role="status">Para receber o total, toque em “Pagou tudo”.</p>}
-      {next(!validPayment || !!dataError)}
+      {next(!validPayment || !!dataError || !!dueDate && !validDate(dueDate))}
     </>}
     {step === last && <>
       {sale && itemList}
-      <div className="v3-card v3-receipt"><p>{client?.fullName}</p><p className="v3-paid">Recebido: <b>{currency(received)}</b></p>{methodText && <p>{methodText}</p>}
-        {sale ? <p className={total === received ? 'v3-paid' : 'v3-due'}>{total === received ? 'Venda paga' : 'Fica devendo'}: <b>{currency(total-received)}</b></p> : <p className={balance <= received ? 'v3-paid' : 'v3-due'}>{balance-received < 0 ? 'Crédito após recebimento' : 'Saldo restante'}: <b>{currency(Math.abs(balance-received))}</b></p>}{!sale && balance === received && <b className="v3-income">Tudo pago, nada devendo!</b>}</div>
+      {sale ? <div className="v3-card v3-review">
+        <div className="v3-line"><span>Recebido agora</span><strong>{currency(received)}</strong></div>
+        {methodText && <span className="v3-review-method">{methodText}</span>}
+        <div className="v3-line"><span>{total === received ? 'Venda paga' : 'Fica devendo'}</span><strong>{currency(total-received)}</strong></div>
+        {dueDate && paid !== 'Pagou tudo' && <span className="v3-review-date">🔔 Combinado de pagar: {dueLabel(dueDate)}</span>}
+      </div> : <div className="v3-card v3-receipt"><p>{client?.fullName}</p><p className="v3-paid">Recebido: <b>{currency(received)}</b></p>{methodText && <p>{methodText}</p>}
+        <p className={balance <= received ? 'v3-paid' : 'v3-due'}>{balance-received < 0 ? 'Crédito após recebimento' : 'Saldo restante'}: <b>{currency(Math.abs(balance-received))}</b></p>{balance === received && <b className="v3-income">Tudo pago, nada devendo!</b>}</div>}
+      {sale && <section className="v3-order-note"><label htmlFor="sale-note">📝 Quer anotar alguma coisa?</label><p>Se deixar vazio, segue normal. Fica guardado na ficha dela.</p>
+        <textarea id="sale-note" rows={2} onFocus={e => e.currentTarget.scrollIntoView({block:'center'})} disabled={saving || !!pending} maxLength={2000 - (methodText ? methodText.length+1 : 0)} value={note} onChange={e => setNote(e.target.value)} placeholder="Ex.: entregar na sexta"/>
+        {observation.length > 2000 && <small>Encurte a observação para caber com a forma de pagamento.</small>}
+      </section>}
       {error && <p role="alert">{error}</p>}
-      <footer className="v3-footer"><button className="v3-primary" disabled={saving || !!dataError} onClick={confirm}>{saving ? 'Registrando…' : pending ? 'Verificar confirmação' : sale ? 'Confirmar venda' : 'Confirmar recebimento'}</button>
+      <footer className="v3-footer"><button className="v3-primary" disabled={saving || !!dataError || observation.length > 2000} onClick={confirm}>{saving ? 'Registrando…' : pending ? 'Verificar confirmação' : sale ? 'Confirmar venda' : 'Confirmar recebimento'}</button>
       <button disabled={saving || !!pending} onClick={back}>Corrigir alguma coisa</button></footer>
     </>}
     {dataError && <p role="alert">{dataError} <button onClick={() => void refreshData().catch(() => {})}>Atualizar registros</button></p>}

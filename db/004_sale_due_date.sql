@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE public.vendas ADD COLUMN IF NOT EXISTS due_date date;
+COMMIT;

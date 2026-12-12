@@ -24,7 +24,7 @@ export default async function handler(req: any, res: any) {
     if (c?.conversational === true && ['POST', 'PUT'].includes(req.method)) { try { validateClientData(Object.fromEntries(clientFields.map(([field]) => [field, c[field] ?? ''])) as any); } catch (e) { throw new FinancialError(e instanceof Error ? e.message : 'Confira os campos do cadastro.'); } }
     const result = await withFinancialLock(pool, async db => {
       if (req.method === 'PATCH') {
-        const columns = { fullName: 'full_name', phone: 'phone' } as const;
+        const columns = { fullName: 'full_name', phone: 'phone', street: 'street', number: 'number', neighborhood: 'neighborhood', complement: 'complement' } as const;
         const keys = Object.keys(c?.changes ?? {});
         if (c?.confirmed !== true || !keys.length || keys.some(k => !Object.hasOwn(columns, k))) throw new FinancialError('Confira as alterações.');
         const row = (await db.query('SELECT * FROM clientes WHERE id=$1 FOR UPDATE', [id])).rows[0];

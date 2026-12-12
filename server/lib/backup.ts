@@ -10,6 +10,8 @@ export function validateBackup(body: any) {
   for (const row of data.clients) if (typeof (row.full_name ?? row.fullName) !== 'string' || !(row.full_name ?? row.fullName).trim()) throw new FinancialError('O backup contém uma cliente sem nome.');
   for (const row of data.sales) {
     const clientId = row.client_id ?? row.clientId;
+    const due = row.due_date ?? row.dueDate;
+    if (due != null && !validDate(due)) throw new FinancialError('Confira a data combinada da venda no backup.');
     const quantity = row.quantity;
     const price = cents(row.unit_price ?? row.unitPrice);
     const total = cents(row.total);
@@ -26,7 +28,7 @@ export function validateBackup(body: any) {
 }
 export async function readBackupRows(db: any) {
   const clients = (await db.query('SELECT * FROM clientes ORDER BY id')).rows;
-  const sales = (await db.query('SELECT *,sale_date::text AS sale_date FROM vendas ORDER BY id')).rows;
+  const sales = (await db.query('SELECT *,due_date::text AS due_date,sale_date::text AS sale_date FROM vendas ORDER BY id')).rows;
   const payments = (await db.query('SELECT *,payment_date::text AS payment_date FROM pagamentos ORDER BY id')).rows;
   const present = (await db.query("SELECT to_regclass('public.operacoes_financeiras') AS present")).rows[0]?.present;
   const operations = present ? (await db.query('SELECT * FROM operacoes_financeiras ORDER BY operation_id')).rows : [];
@@ -35,7 +37,7 @@ export async function readBackupRows(db: any) {
 export async function insertBackup(db: any, data: any) {
   await db.query('DELETE FROM pagamentos'); await db.query('DELETE FROM vendas'); await db.query('DELETE FROM clientes');
   for (const c of data.clients) await db.query('INSERT INTO clientes (id,full_name,phone,email,street,neighborhood,city,state,cep,number,complement,cpf,observation) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [c.id, c.full_name ?? c.fullName, c.phone ?? null, c.email ?? null, c.street ?? c.address ?? null, c.neighborhood ?? null, c.city ?? null, c.state ?? null, c.cep ?? null, c.number ?? null, c.complement ?? null, c.cpf ?? null, c.observation ?? null]);
-  for (const s of data.sales) await db.query('INSERT INTO vendas (id,client_id,sale_date,product_name,quantity,unit_price,total,observation,product_code) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [s.id, s.client_id ?? s.clientId, date(s.sale_date ?? s.saleDate), s.product_name ?? s.productName, s.quantity, decimal(cents(s.unit_price ?? s.unitPrice)), decimal(cents(s.total)), s.observation ?? null, s.product_code ?? s.productCode ?? null]);
+  for (const s of data.sales) await db.query('INSERT INTO vendas (id,client_id,sale_date,product_name,quantity,unit_price,total,observation,product_code,due_date) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [s.id, s.client_id ?? s.clientId, date(s.sale_date ?? s.saleDate), s.product_name ?? s.productName, s.quantity, decimal(cents(s.unit_price ?? s.unitPrice)), decimal(cents(s.total)), s.observation ?? null, s.product_code ?? s.productCode ?? null, s.due_date ?? s.dueDate ?? null]);
   for (const p of data.payments) await db.query('INSERT INTO pagamentos (id,client_id,payment_date,amount,observation) VALUES ($1,$2,$3,$4,$5)', [p.id, p.client_id ?? p.clientId, date(p.payment_date ?? p.paymentDate), decimal(cents(p.amount)), p.observation ?? null]);
   // Receipts are tombstones: restores never erase confirmations already consumed.
   for (const operation of data.operations ?? []) await db.query('INSERT INTO operacoes_financeiras (operation_id,user_id,fingerprint,result) VALUES ($1,$2,$3,$4::jsonb) ON CONFLICT (operation_id) DO NOTHING', [operation.operation_id, operation.user_id, operation.fingerprint, JSON.stringify(operation.result)]);

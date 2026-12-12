@@ -43,17 +43,24 @@ export function ClientPicker({ onSelect, onCreate }: { onSelect: (person: Client
 export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onBack: () => void; onSaved: (person: Client) => void }) {
   const [name, setName] = useState(person?.fullName ?? '');
   const [phone, setPhone] = useState(person?.phone ?? '');
+  const [address, setAddress] = useState({ street:person?.street ?? '', number:person?.number ?? '', neighborhood:person?.neighborhood ?? '', complement:person?.complement ?? '' });
+  const addressKeys = ['street','number','neighborhood','complement'] as const;
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [error, setError] = useState('');
-  const changes: Partial<Pick<Client, 'fullName' | 'phone'>> = {};
+  const changes: Partial<Pick<Client, 'fullName' | 'phone' | keyof typeof address>> = {};
   if (name.trim() !== person?.fullName) changes.fullName = name.trim();
   if (phone.trim() !== person?.phone) changes.phone = phone.trim();
+  for (const key of addressKeys) if (address[key].trim() !== (person?.[key] ?? '')) changes[key] = address[key].trim();
+  function addressField(key: keyof typeof address, label:string) {
+    return <label>{label}<input maxLength={1000} value={address[key]} onChange={e => setAddress({...address,[key]:e.target.value})}/></label>;
+  }
   function check() {
     try {
       if (changes.fullName !== undefined) fieldValue('fullName', changes.fullName);
       if (changes.phone !== undefined) fieldValue('phone', changes.phone);
+      for (const key of addressKeys) fieldValue(key, address[key]);
       setError(''); setReview(true);
     } catch (e) { setError((e as Error).message); }
   }
@@ -61,8 +68,8 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
     if (busy.current) return;
     busy.current = true; setSaving(true); setError('');
     try {
-      const body = person ? { changes, expected: { fullName: person.fullName, phone: person.phone }, confirmed: true }
-        : { fullName: name.trim(), phone: phone.trim(), conversational: true, confirmed: true };
+      const body = person ? { changes, expected: Object.fromEntries(Object.keys(changes).map(key => [key, person[key as keyof Client]])), confirmed: true }
+        : { fullName: name.trim(), phone: phone.trim(), ...Object.fromEntries(addressKeys.map(key => [key, address[key].trim()])), conversational: true, confirmed: true };
       const saved = await (await apiFetch('/api/clients' + (person ? '?id=' + person.id : ''), { method: person ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
       onSaved(saved);
     } catch (e) { setError((e as Error).message); }
@@ -71,9 +78,12 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
   return <>
     <button className="v3-back" disabled={saving} onClick={() => review ? setReview(false) : onBack()}>‹ Voltar</button>
     <h1>{review ? 'Confira o cadastro' : person ? 'Editar cliente' : 'Nova cliente'}</h1>
-    {review ? <div className="v3-card"><strong>{name}</strong><p>{phone || 'Sem telefone informado'}</p></div> : <>
+    {review ? <div className="v3-card"><strong>{name}</strong><p>{phone || 'Sem telefone informado'}</p><p>{addressKeys.map(key => address[key]).filter(Boolean).join(' · ')}</p></div> : <>
+      <p>Preencha com calma. O endereço ajuda na cobrança. 🌸</p>
       <label>Nome completo<input autoComplete="name" value={name} maxLength={300} onChange={e => setName(e.target.value)}/></label>
       <label>Telefone (opcional)<input type="tel" autoComplete="tel" value={phone} maxLength={25} onChange={e => setPhone(e.target.value)}/></label>
+      <div className="v3-street">{addressField('street','Rua')}{addressField('number','Número')}</div>
+      {addressField('neighborhood','Bairro')}{addressField('complement','Referência (se quiser)')}
     </>}
     {error && <p role="alert">{error}</p>}
     <footer className="v3-footer"><button className="v3-primary" disabled={saving || !name.trim() || !Object.keys(changes).length} onClick={review ? save : check}>{saving ? 'Salvando…' : review ? 'Confirmar cadastro' : 'Revisar cadastro'}</button>{!name.trim() && <small>Digite o nome para continuar</small>}</footer>

@@ -13,6 +13,7 @@ const ready = (async () => {
     CREATE TABLE usuarios (id integer PRIMARY KEY,username text,pin text NOT NULL);`);
   await db.exec(readFileSync(new URL('../../db/001_financial_operations.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../../db/003_client_search.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../db/004_sale_due_date.sql', import.meta.url), 'utf8'));
   await db.query('INSERT INTO usuarios VALUES ($1,$2,$3)', [99, 'Ivone', pin]);
   for (const [i, name] of ['Jessica', 'Maria', 'Jessica Silva'].entries()) await db.query('INSERT INTO clientes (id,full_name) VALUES ($1,$2)', [clientIds[i], name]);
 })();

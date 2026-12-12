@@ -14,7 +14,7 @@ test('recoverable backups and restores run only on isolated PostgreSQL', async t
   const auth = response(); const req: any = { method: 'POST', headers: { host: 'localhost:3000', origin: 'http://localhost:3000' }, body: {}, query: {} };
   const session = await createSession(req, auth, { id: '99', username: 'Ivone' });
   req.headers.cookie = auth.headers['set-cookie'].split(';')[0]; req.headers['x-csrf-token'] = session.csrfToken;
-  const order = () => ({ operationId: randomUUID(), confirmed: true, kind: 'sale', clientId: clientIds[0], date: '2026-10-11', observation: '', receivedCents: 2000, items: [{ productName: 'Produto fictício', productCode: '', quantity: 2, unitCents: 10000 }] });
+  const order = () => ({ operationId: randomUUID(), confirmed: true, kind: 'sale', clientId: clientIds[0], date: '2026-10-11', dueDate:'2026-12-19', observation: '', receivedCents: 2000, items: [{ productName: 'Produto fictício', productCode: '', quantity: 2, unitCents: 10000 }] });
   const get = async () => { const result = response(); await backup({ ...req, method: 'GET' }, result); assert.equal(result.code, 200); return result.body; };
   const post = async (body: any) => { const result = response(); await backup({ ...req, body }, result); return result; };
   try {
@@ -30,7 +30,7 @@ test('recoverable backups and restores run only on isolated PostgreSQL', async t
       const snapshot = await get(); assert.equal(snapshot.version, '2.0'); assert.equal(snapshot.counts.sales, 1); assert.equal(snapshot.counts.payments, 1); assert.equal(snapshot.counts.operations, 1);
       assert.equal(snapshot.data.sales[0].client_id, clientIds[0]); assert.match(snapshot.fingerprint, /^[a-f\d]{64}$/);
       assert.equal('usuarios' in snapshot.data, false); assert.doesNotMatch(JSON.stringify(snapshot), /"(?:pin|token|csrfToken|password)"/i);
-      validateBackup(snapshot);
+      assert.equal(snapshot.data.sales[0].due_date,'2026-12-19'); validateBackup(snapshot);
     });
     await t.test('changes after the pre-restore backup refuse restoration before deleting anything', async () => {
       const snapshot = await get(); await executeFinancial(pool, '99', order());
@@ -47,6 +47,15 @@ test('recoverable backups and restores run only on isolated PostgreSQL', async t
       const restoreId = randomUUID(); const body = { confirmed: true, restoreId, backupFingerprint: original.fingerprint, data };
       const first = await post(body); assert.equal(first.code, 200); const restored = await get(); assert.equal(restored.counts.sales, 1); assert.equal(restored.data.sales[0].id, data.sales[0].id); assert.ok(restored.counts.operations >= original.counts.operations);
       await executeFinancial(pool, '99', order()); const retry = await post(body); assert.equal(retry.code, 200); assert.equal(retry.body.replayed, true); assert.equal((await get()).counts.sales, 2); assert.equal((await pool.query('SELECT pin FROM usuarios WHERE id=99')).rows[0].pin, pin);
+    });
+    await t.test('restores due dates and accepts an older backup without the column', async () => {
+      for (const legacy of [false,true]) {
+        const backup = await get();
+        if (legacy) for (const sale of backup.data.sales) delete sale.due_date;
+        const restored = await post({confirmed:true, restoreId:randomUUID(), backupFingerprint:backup.fingerprint,data:backup.data});
+        assert.equal(restored.code,200);
+        assert.ok((await get()).data.sales.every((s:any) => s.due_date === (legacy ? null : '2026-12-19')));
+      }
     });
   } finally { await pool.end(); }
 });
