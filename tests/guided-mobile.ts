@@ -50,6 +50,20 @@ try {
     } else assert.equal(await nav.count(), 0);
     if (name === 'inicio') {
       assert.ok(await surface.evaluate(el => el.scrollHeight === el.clientHeight));
+      const hero = page.locator('.v3-hero');
+      const summary = page.locator('.v3-overview');
+      const card = (await summary.boundingBox())!;
+      const header = (await hero.boundingBox())!;
+      assert.ok(card.y > header.y + header.height);
+      for (const delta of [500, -500]) {
+        await page.evaluate(distance => {
+          window.scrollBy(0, distance);
+          document.querySelector('.v3-home')!.scrollBy(0, distance);
+          document.querySelector('.v3-home-content')!.scrollBy(0, distance);
+        }, delta);
+        assert.deepEqual(await hero.boundingBox(), header);
+        assert.deepEqual(await summary.boundingBox(), card);
+      }
       const actions = (await page.locator('.v3-actions').boundingBox())!;
       assert.ok(actions.y + actions.height <= (await nav.boundingBox())!.y);
     }
@@ -104,7 +118,9 @@ try {
   await capture('aviso');
   await receive(7000); await page.reload(); await page.getByText('1 cliente ›').waitFor();
   assert.equal(await reminders.count(),1);
-  await reminders.click(); await capture('ficha-endereco');
+  await reminders.click();
+  await page.getByRole('button', {name:'Copiar endereço'}).waitFor();
+  await capture('ficha-endereco');
   await click('Copiar endereço'); await page.getByText('Endereço copiado.').waitFor();
   await click('Alterar data'); await fill('Nova data',afterDays(today(),-2)); await click('Salvar data');
   await page.getByText('Data atualizada.').waitFor();

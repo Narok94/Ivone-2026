@@ -6,8 +6,9 @@
   padding: 5px;
   border: 1px solid #eed3df;
   border-radius: 24px;
-  background: rgb(255 250 252 / 91%);
-  backdrop-filter: blur(16px);
+  /* Sem backdrop-filter: no iOS ele força repaint da barra fixa durante a
+     rolagem e contribuía para o fantasma/duplicação do Início. */
+  background: rgb(255 250 252 / 97%);
   box-shadow: 0 5px 22px #66103322;
 }
 .mobile-tab-bar button {
@@ -27,8 +28,9 @@
   position: fixed;
   z-index: 2;
   inset-inline: 0;
-  top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 12px - env(safe-area-inset-bottom));
-  transform: translateY(-100%);
+  /* Ancorada embaixo (bottom), não calculada a partir da altura visível:
+     a altura muda com a barra do Safari ao rolar e deslocava a barra. */
+  bottom: calc(12px + env(safe-area-inset-bottom));
 }
 .chat-footer .mobile-tab-bar { margin-top: 8px; }
 .chat-official .chat-footer:has(.mobile-tab-bar) { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }

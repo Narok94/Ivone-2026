@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookHeart, ShoppingBag, HandCoins } from 'lucide-react';
+import { BookHeart, ShoppingBag, HandCoins, LogOut } from 'lucide-react';
 import { useData } from '../../contexto/DataContext';
 import type { Client } from '../../types';
 import { apiFetch } from '../../lib/api';
@@ -16,7 +16,8 @@ import './guided-mobile.css';
 
 type Page = 'home' | 'sale' | 'payment' | 'clients' | 'extratos' | 'detail' | 'edit' | 'new' | 'history' | 'statement' | 'chat';
 export default function MobileHome() {
-  const { sales, payments, user, rememberClients, dataError, refreshData } = useData();
+  const { sales, payments, user, rememberClients, dataError, refreshData, logout } = useData();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [page, setPage] = useState<Page>(() => location.hash === '#conversar' || [pendingKey(String(user!.id)), 'ivone_pending_client:' + user!.id, 'ivone_pending_restore:' + user!.id].some(k => sessionStorage.getItem(k)) ? 'chat' : 'home');
   const [person, setPerson] = useState<Client>();
   const [origin, setOrigin] = useState<Page>('home');
@@ -33,24 +34,36 @@ export default function MobileHome() {
   function start(kind: 'sale' | 'payment', from: Page) { if (from === 'home') setPerson(undefined); setOrigin(from); go(kind); }
   function selected(client: Client, target: Page) { rememberClients([client]); setPerson(client); go(target); }
   const viewport = useRef<HTMLElement>(null);
+  // Trava a rolagem do documento: quem rola é só o contêiner .v3-mobile.
+  // Sem isso, no iOS o body rola atrás do contêiner fixo durante o gesto
+  // e o cabeçalho/cartão aparecem duplicados com fantasma.
+  useEffect(() => {
+    document.documentElement.classList.add('v3-lock');
+    document.body.classList.add('v3-lock');
+    return () => {
+      document.documentElement.classList.remove('v3-lock');
+      document.body.classList.remove('v3-lock');
+    };
+  }, []);
   useEffect(() => {
     const view = window.visualViewport;
     if (!view || page === 'chat') return;
-    const resize = () => {
-      viewport.current?.style.setProperty('--visible-height', view.height + 'px');
-      viewport.current?.style.setProperty('--visible-top', view.offsetTop + 'px');
-    };
+    // Só encolhe o contêiner quando o teclado está aberto (campo focado).
+    // Reagir ao 'scroll' do visualViewport ou a mudanças de altura da barra
+    // do Safari durante a rolagem deslocava o contêiner fixo no iOS e
+    // duplicava o cabeçalho; sem teclado, a altura estável é 100dvh (CSS).
     const resizeForKeyboard = () => {
-      resize();
       const field = document.activeElement;
-      if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && viewport.current?.contains(field)) {
+      const editing = (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) && viewport.current?.contains(field);
+      if (editing) {
+        viewport.current?.style.setProperty('--visible-height', view.height + 'px');
         field.scrollIntoView({ block: 'nearest' });
+      } else {
+        viewport.current?.style.removeProperty('--visible-height');
       }
     };
-    resize();
     view.addEventListener('resize', resizeForKeyboard);
-    view.addEventListener('scroll', resize);
-    return () => { view.removeEventListener('resize', resizeForKeyboard); view.removeEventListener('scroll', resize); };
+    return () => { view.removeEventListener('resize', resizeForKeyboard); };
   }, [page]);
   useEffect(() => { viewport.current?.scrollTo(0, 0); }, [page]);
   const { balances, scheduled } = useMemo(() => dueAccounts(sales,payments), [sales,payments]);
@@ -82,15 +95,17 @@ export default function MobileHome() {
     }
   }
   if (page === 'chat') return <MobileCaderninho onNavigate={navigate}/>;
+  const errorAlert = dataError && <p role="alert">{dataError}<button onClick={() => void refreshData().catch(() => {})}>Atualizar</button></p>;
   const activeTab = page === 'home' || page === 'clients' || page === 'extratos' ? page : undefined;
   const movements = person && (page === 'detail' || page === 'history' || page === 'statement') ? [
     ...sales.filter(s => s.clientId === person.id).map(s => ({id:'s'+s.id, date:s.saleDate, name:s.quantity + ' × ' + s.productName, value:cents(s.total), note: s.observation.replace(/^(?:Pix|Dinheiro|Cartão(?: em [^\n]*)?)(?:\n|$)/i, ''), payment:false})),
     ...(page === 'statement' ? payments.filter(p => p.clientId === person.id).map(p => ({id:'p'+p.id,date:p.paymentDate,name:'Recebimento',value:cents(p.amount),note:p.observation,payment:true})) : [])
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
-  return <main ref={viewport} className={activeTab ? "v3-mobile v3-with-tabs" : "v3-mobile"} inert={modal || undefined}><div className="v3-sheet">
+  return <main ref={viewport} className={`v3-mobile${activeTab ? ' v3-with-tabs' : ''}${page === 'home' ? ' v3-home' : ''}`} inert={modal || undefined}><div className="v3-sheet">
     {page === 'home' && <>
       <section className="v3-hero"><header className="v3-brand"><span>Passione Beleza</span><span><BookHeart size={20}/> Caderninho</span></header>
       <h1>Olá, Ivone! <span aria-hidden="true">🌸</span></h1><p>O que vamos fazer hoje?</p><time>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</time></section>
+      <div className="v3-home-content">
       <FinancialSummary home debtorCount={dataError ? undefined : debtorCount} revision={0} canSelect onModalChange={setModal} onSelect={openClient}/>
       {notice && <div role="status" className="v3-success">{notice}</div>}
       <div className="v3-actions">
@@ -100,6 +115,15 @@ export default function MobileHome() {
       {!dataError && reminders.length > 0 && <section className="v3-reminders"><h3>🔔 Hoje tem cliente pra te pagar</h3>
         {reminders.map(s => <button key={s.clientId} onClick={() => void openClient(s.clientId).catch(e => setNotice(e.message))}>
           <span>{s.dueDate! < day && <small>Atrasado · era dia {dateLabel(s.dueDate!)}</small>}{s.clientName}</span><strong>{currency(balances.get(s.clientId)!)} ›</strong></button>)}</section>}
+      {confirmLogout ? <section className="v3-logout-confirm" role="alertdialog" aria-label="Quer sair do Caderninho?">
+        <p>Quer sair do Caderninho?</p>
+        <div className="v3-row">
+          <button className="v3-primary" onClick={() => void logout()}>Sim, sair</button>
+          <button onClick={() => setConfirmLogout(false)}>Não, ficar</button>
+        </div>
+      </section> : <button className="v3-logout" onClick={() => setConfirmLogout(true)}><LogOut size={18}/> Sair do Caderninho</button>}
+      {errorAlert}
+      </div>
     </>}
     {(page === 'sale' || page === 'payment') && <GuidedTransaction key={page} kind={page} initialClient={origin === 'detail' ? person : undefined} onBack={() => go(origin)} onDone={message => { go('home'); setNotice(message); }}/>}
     {(page === 'clients' || page === 'extratos') && <>{back('home')}<h1>{page === 'clients' ? 'Clientes' : 'Extratos'}</h1><p>Toque no nome da cliente.</p><ClientPicker onSelect={client => { setStatementOrigin('extratos'); selected(client,page === 'clients' ? 'detail' : 'statement'); }} onCreate={page === 'clients' ? () => go('new') : undefined}/></>}
@@ -111,6 +135,6 @@ export default function MobileHome() {
     {(page === 'history' || page === 'statement') && person && <>{back(page === 'statement' ? statementOrigin : 'detail')}<h1>{page === 'history' ? 'Histórico de compras' : 'Extrato de pagamentos'}</h1><p>{person.fullName}</p>{summary}
       {!dataError && !movements.length && <p>Nenhum lançamento encontrado.</p>}
       {movements.map(row => <article className={'v3-card v3-entry' + (row.payment ? ' payment' : '')} key={row.id}><small>{dateLabel(row.date)} · {row.payment ? 'Pagamento' : 'Compra'}</small><div className="v3-line"><strong>{row.name}</strong><b>{row.payment && '+'}{currency(row.value)}</b></div>{row.note && <small>{row.note}</small>}</article>)}</>}
-    {dataError && !['sale','payment'].includes(page) && <p role="alert">{dataError}<button onClick={() => void refreshData().catch(() => {})}>Atualizar</button></p>}
+    {!['home','sale','payment'].includes(page) && errorAlert}
   </div>{activeTab && !modal && <MobileTabBar active={activeTab} onNavigate={navigate}/>}</main>;
 }
