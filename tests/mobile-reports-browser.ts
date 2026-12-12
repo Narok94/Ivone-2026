@@ -13,7 +13,7 @@ if (!address || typeof address === 'string') throw new Error('Porta indisponíve
 const browser = process.env.WEBKIT ? await webkit.launch() : await chromium.launch({channel:'msedge'});
 try {
   const day = today();
-  for (const [i,name] of ['Maria Silva','Ana Costa','Carla Souza','Vera Lima'].entries()) {
+  for (const [i,name] of ['Maria Silva','Ana Costa','Carla de Oliveira Monteiro da Silva','Vera Lima'].entries()) {
     const clientId = (await pool.query('INSERT INTO clientes (full_name) VALUES ($1) RETURNING id',[name])).rows[0].id;
     await executeFinancial(pool,'fixture',{kind:'sale',operationId:crypto.randomUUID(),confirmed:true,clientId,date:day,
       dueDate:i===0 ? afterDays(day,-1) : i===1 ? day : null,items:[
@@ -37,7 +37,21 @@ try {
   async function capture(name:string) {
     const surface = page.locator('.report-surface');
     assert.ok(await surface.evaluate(el=>el.scrollWidth<=el.clientWidth));
-    assert.equal(await nav.locator('[aria-current=page]').innerText(), ['sair','inicio','inicio-com-aviso'].includes(name) ? 'Início' : 'Relatórios');
+    assert.equal(await nav.locator('[aria-current=page]').innerText(), ['sair','inicio','inicio-com-aviso','inicio-compacto'].includes(name) ? 'Início' : 'Relatórios');
+    if (name !== 'sair') {
+      assert.ok(await nav.locator('button').evaluateAll(buttons => buttons.every(button => {
+        const r = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      })), 'As quatro abas devem receber toques na área visível');
+    }
+    assert.ok(await surface.locator('.move').evaluateAll(rows => rows.every(row => {
+      const who = row.querySelector('.who');
+      const amount = row.querySelector('.val');
+      if (!who || !amount) return false;
+      const range = document.createRange();
+      range.selectNodeContents(who);
+      return [...range.getClientRects()].every(line => line.right <= amount.getBoundingClientRect().left - 1);
+    })), 'O texto de cada nome deve terminar antes do valor');
     const rect = await nav.boundingBox();
     await surface.evaluate(el=>el.scrollTo(0,el.scrollHeight));
     assert.deepEqual(await nav.boundingBox(),rect);
@@ -52,6 +66,8 @@ try {
   await click('Fechar aviso do dia'); await page.clock.runFor(500); await notice.waitFor({state:'detached'});
   await page.reload(); await page.locator('.moves .move').first().waitFor();
   assert.equal(await notice.count(),0); await capture('inicio');
+  await page.setViewportSize({width:320,height:568}); await capture('inicio-compacto');
+  await page.setViewportSize({width:393,height:852});
   await click('Sair'); await capture('sair'); await click('Não, ficar');
   await click('Ver todas'); await page.getByRole('heading',{name:'Extrato de movimentações'}).waitFor();
   assert.equal(await page.locator('.moves .move').count(),6);

@@ -41,6 +41,7 @@ export default function MobileHome() {
   function start(kind: 'sale' | 'payment', from: Page) { if (from === 'home') setPerson(undefined); setOrigin(from); go(kind); }
   function selected(client: Client, target: Page) { rememberClients([client]); setPerson(client); go(target); }
   const viewport = useRef<HTMLElement>(null);
+  const reportLayout = useRef<HTMLDivElement>(null);
   // Trava a rolagem do documento: quem rola é só o contêiner .v3-mobile.
   // Sem isso, no iOS o body rola atrás do contêiner fixo durante o gesto
   // e o cabeçalho/cartão aparecem duplicados com fantasma.
@@ -59,18 +60,18 @@ export default function MobileHome() {
     // Reagir ao 'scroll' do visualViewport ou a mudanças de altura da barra
     // do Safari durante a rolagem deslocava o contêiner fixo no iOS e
     // duplicava o cabeçalho; sem teclado, a altura estável é 100dvh (CSS).
+    const surface = reportLayout.current ?? viewport.current;
     const resizeForKeyboard = () => {
       const field = document.activeElement;
       const editing = (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) && viewport.current?.contains(field);
       if (editing) {
-        viewport.current?.style.setProperty('--visible-height', view.height + 'px');
+        surface?.style.setProperty('--visible-height', view.height + 'px');
         field.scrollIntoView({ block: 'nearest' });
       } else {
-        viewport.current?.style.removeProperty('--visible-height');
+        surface?.style.removeProperty('--visible-height');
       }
     };
     view.addEventListener('resize', resizeForKeyboard);
-    const surface = viewport.current;
     return () => { view.removeEventListener('resize', resizeForKeyboard); surface?.style.removeProperty('--visible-height'); };
   }, [page]);
   useEffect(() => { viewport.current?.scrollTo(0, 0); }, [page]);
@@ -111,7 +112,8 @@ export default function MobileHome() {
     ...(page === 'statement' ? payments.filter(p => p.clientId === person.id).map(p => ({id:'p'+p.id,date:p.paymentDate,name:'Recebimento',value:cents(p.amount),note:p.observation,payment:true})) : [])
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
   const designed = page === 'home' || isReport(page);
-  return <main ref={viewport} className={`v3-mobile${activeTab ? ' v3-with-tabs' : ''}${designed ? ' report-surface' : ''}`} inert={modal || undefined}><div className={designed ? 'report-screen' : 'v3-sheet'}>
+  const tabs = activeTab && !modal && <MobileTabBar active={activeTab} onNavigate={navigate}/>;
+  const surface = <main ref={viewport} className={`v3-mobile${activeTab ? ' v3-with-tabs' : ''}${designed ? ' report-surface' : ''}`} inert={modal || undefined}><div className={designed ? 'report-screen' : 'v3-sheet'}>
     {page === 'home' && <>
       <Hero title="Olá, Ivone! 🌸" subtitle="O que vamos fazer hoje?" day={day} logout={()=>logoutDialog.current?.showModal()}/>
       <div className="content">
@@ -145,5 +147,6 @@ export default function MobileHome() {
       {!dataError && !movements.length && <p>Nenhum lançamento encontrado.</p>}
       {movements.map(row => <article className={'v3-card v3-entry' + (row.payment ? ' payment' : '')} key={row.id}><small>{dateLabel(row.date)} · {row.payment ? 'Pagamento' : 'Compra'}</small><div className="v3-line"><strong>{row.name}</strong><b>{row.payment && '+'}{currency(row.value)}</b></div>{row.note && <small>{row.note}</small>}</article>)}</>}
     {!designed && !['sale','payment'].includes(page) && errorAlert}
-  </div>{activeTab && !modal && <MobileTabBar active={activeTab} onNavigate={navigate}/>}</main>;
+  </div>{!designed && tabs}</main>;
+  return designed ? <div ref={reportLayout} className="report-layout">{surface}{tabs}</div> : surface;
 }
