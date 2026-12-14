@@ -2,13 +2,16 @@ import type { Sale, Payment } from '../types';
 import { cents } from './finance';
 
 export function movementList(sales: Sale[], payments: Payment[]) {
-  const purchases = new Map<string, { id: string; clientId: string; name: string; date: string; time?: string; value: number; payment: boolean }>();
+  const purchases = new Map<string, { id: string; clientId: string; name: string; date: string; time?: string; code?: string; value: number; payment: boolean }>();
   for (const sale of sales) {
     const id = ['sale', sale.receiptId ?? sale.id, sale.clientId, sale.saleDate].join(':');
     const existing = purchases.get(id);
-    if (existing) existing.value += cents(sale.total);
+    if (existing) {
+      existing.value += cents(sale.total);
+      existing.code = undefined;
+    }
     else purchases.set(id, { id, clientId: sale.clientId, name: sale.clientName || 'Cliente', date: sale.saleDate,
-      time: sale.recordedAt, value: cents(sale.total), payment: false });
+      code: sale.productCode, time: sale.recordedAt, value: cents(sale.total), payment: false });
   }
   return [...purchases.values(), ...payments.map(p => ({ id: 'pay:' + p.id, clientId: p.clientId,
     name: p.clientName || 'Cliente', date: p.paymentDate, time: p.recordedAt, value: cents(p.amount), payment: true }))]

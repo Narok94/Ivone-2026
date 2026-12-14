@@ -63,7 +63,7 @@ export function MovementCard({rows, day, select, all}: {rows:Movements; day:stri
       <span className={'badge '+(row.payment?'ok':'buy')}>{row.payment?<Check/>:<ShoppingBag/>}</span>
       <span><span className="who">{row.payment?'Pagamento':'Venda'} – {row.name}</span>
         <small className="when">{row.date === day ? 'Hoje' : row.date === previous ? 'Ontem' : dateLabel(row.date)}
-        {row.time && today(new Date(row.time)) === row.date && ', '+new Date(row.time).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})}</small></span>
+        {row.time && today(new Date(row.time)) === row.date && ', '+new Date(row.time).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})}{'code' in row && row.code && ' · cód. ' + row.code}</small></span>
       <b className={'val '+(row.payment?'plus':'minus')}>{row.payment && '+ '}{currency(row.value)}</b></button>)}
     {!rows.length && <p className="empty">Nenhuma movimentação ainda.</p>}
     {!all && rows.length>limit && <button className="more" onClick={() => setLimit(n=>n+40)}>Carregar mais</button>}</section>;

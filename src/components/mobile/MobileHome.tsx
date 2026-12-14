@@ -108,7 +108,7 @@ export default function MobileHome() {
   const errorAlert = dataError && <p role="alert">{dataError}<button onClick={() => void refreshData().catch(() => {})}>Atualizar</button></p>;
   const activeTab = isReport(page) ? 'reports' : page === 'home' || page === 'clients' ? page : undefined;
   const movements = person && (page === 'detail' || page === 'history' || page === 'statement') ? [
-    ...sales.filter(s => s.clientId === person.id).map(s => ({id:'s'+s.id, date:s.saleDate, name:s.quantity + ' × ' + s.productName, value:cents(s.total), note: s.observation.replace(/^(?:Pix|Dinheiro|Cartão(?: em [^\n]*)?)(?:\n|$)/i, ''), payment:false})),
+    ...sales.filter(s => s.clientId === person.id).map(s => ({id:'s'+s.id, date:s.saleDate, name:s.quantity + ' × ' + s.productName + (s.productCode ? ' · cód. ' + s.productCode : ''), value:cents(s.total), note: s.observation.replace(/^(?:Pix|Dinheiro|Cartão(?: em [^\n]*)?)(?:\n|$)/i, ''), payment:false})),
     ...(page === 'statement' ? payments.filter(p => p.clientId === person.id).map(p => ({id:'p'+p.id,date:p.paymentDate,name:'Recebimento',value:cents(p.amount),note:p.observation,payment:true})) : [])
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
   const designed = page === 'home' || isReport(page);

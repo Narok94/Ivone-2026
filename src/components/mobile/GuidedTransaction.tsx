@@ -67,10 +67,11 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
     if (step === 1) onBack();
     else setStep(step - 1);
   }
-  const names = new Set<string>();
+  const seenProducts = new Set<string>();
   const suggestions = sales.filter(s => {
-    if (!s.productName.toLocaleLowerCase().includes(item.name.toLocaleLowerCase()) || names.has(s.productName)) return false;
-    names.add(s.productName); return true;
+    const key = JSON.stringify([s.productName, s.productCode]);
+    if (seenProducts.has(key) || !s.productName.toLocaleLowerCase().includes(item.name.toLocaleLowerCase())) return false;
+    seenProducts.add(key); return true;
   }).slice(0,6);
   async function confirm() {
     if (busy.current || !client || !validPayment || dataError) return;
@@ -89,7 +90,7 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
   if (creating) return <ClientEditor onBack={() => setCreating(false)} onSaved={person => { rememberClients([person]); setCreating(false); select(person); setNotice('Cliente cadastrada.'); }}/>;
   const next = (disabled = false) => <footer className="v3-footer"><button className="v3-primary" disabled={disabled} onClick={() => { setNotice(''); setStep(step + 1); }}>Continuar ›</button>{disabled && <small>{step === last-1 && !paid && sale ? 'Toque em uma opção para continuar' : 'Complete os dados para continuar'}</small>}</footer>;
   const titles = sale ? ['Para quem é a venda?', 'O que ela comprou?', 'Quantas e quanto custa?', 'A cliente já pagou?', 'Está tudo certo?'] : ['Quem pagou?', 'Quanto você recebeu?', 'Está tudo certo?'];
-  const itemList = <div className="v3-card"><h3>Produtos da venda</h3>{items.map((i,n) => <div className="v3-line" key={n}><span>{i.quantity} × {i.name} <small>{currency(money(i.price))} cada</small></span><strong>{currency(itemTotal(i))}</strong>
+  const itemList = <div className="v3-card"><h3>Produtos da venda</h3>{items.map((i,n) => <div className="v3-line" key={n}><span>{i.quantity} × {i.name} {i.code.trim() && <span className="v3-code">cód. {i.code.trim()}</span>} <small>{currency(money(i.price))} cada</small></span><strong>{currency(itemTotal(i))}</strong>
     {items.length > 1 && step === 3 && <button aria-label={'Corrigir ' + i.name} onClick={() => { setIndex(n); setStep(2); }}>Editar</button>}</div>)}<strong className={total ? "v3-item-total" : "v3-item-total is-clear"}>Total da venda · {currency(total)}{!total && <small>Informe o valor do produto</small>}</strong></div>;
   const paymentFields = <>
       {(!sale || paid === 'Pagou uma parte') && <><label className="v3-received-input">Valor recebido (R$)<input inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setCredit(false); }}/></label>{!sale && balance > 0 && <button onClick={() => setAmount(decimal(balance).replace('.',','))}>Pagou tudo · {currency(balance)}</button>}</>}
@@ -107,8 +108,10 @@ export function GuidedTransaction({ kind, initialClient, onBack, onDone }: {
     {notice && <p role="status">{notice}</p>}
     {step === 1 && <ClientPicker onSelect={select} onCreate={sale ? () => setCreating(true) : undefined}/>}
     {sale && step === 2 && <>
-      <label>Nome do produto<input value={item.name} maxLength={300} onChange={e => edit({ name: e.target.value, code: '' })}/></label>
-      {suggestions.length > 0 && <><h3>Produtos já vendidos</h3><div className="v3-chips">{suggestions.map(s => <button key={s.productName} onClick={() => edit({ name: s.productName, code: s.productCode, price: decimal(cents(s.unitPrice)).replace('.', ',') })}>{s.productName}</button>)}</div></>}
+      <label>Nome do produto<input value={item.name} maxLength={300} onChange={e => edit({ name: e.target.value })}/></label>
+      <label>Código do produto · opcional<input aria-describedby="product-code-help" maxLength={100} value={item.code} onChange={e => edit({ code: e.target.value })}/></label>
+      <small id="product-code-help">Se tiver o código, anota aqui. Se não tiver, pode deixar vazio.</small>
+      {suggestions.length > 0 && <><h3>Produtos já vendidos</h3><div className="v3-chips">{suggestions.map(s => <button key={s.id} onClick={() => edit({ name: s.productName, code: s.productCode, price: decimal(cents(s.unitPrice)).replace('.', ',') })}><span>{s.productName}<small>{s.productCode && 'cód. ' + s.productCode + ' · '}{currency(cents(s.unitPrice))}</small></span></button>)}</div></>}
       {items.length > 1 && <button onClick={() => { setItems(items.filter((_,i) => i !== index)); setIndex(0); setStep(3); }}>Remover este produto</button>}
       {next(!item.name.trim())}
     </>}

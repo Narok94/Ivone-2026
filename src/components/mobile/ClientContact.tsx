@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Client, Sale } from '../../types';
 import { ApiError, apiFetch } from '../../lib/api';
+import { formatCpf } from '../../lib/client-fields';
 import { dueLabel } from '../../lib/due-dates';
 import { validDate } from '../../lib/finance';
 
@@ -11,6 +12,7 @@ export function ClientContact({ person, due, edit, refresh }: {
   const [editing,setEditing] = useState(false);
   const [value,setValue] = useState('');
   const [busy,setBusy] = useState(false);
+  const cpf = formatCpf(person.cpf);
   const phone = person.phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
   const address = [[person.street,person.number].filter(Boolean).join(', '),
     [person.neighborhood,person.complement].filter(Boolean).join(' · '),
@@ -45,6 +47,8 @@ export function ClientContact({ person, due, edit, refresh }: {
     <div className="v3-card v3-contact">
       {person.phone && <div><span aria-hidden="true">📱</span><section><small>Telefone / WhatsApp</small><b>{phone}</b></section>
         <button aria-label="Copiar telefone" onClick={() => void copy(phone,'Telefone copiado.')}>Copiar</button></div>}
+      {cpf && <div><span aria-hidden="true">🪪</span><section><small>CPF</small><b>{cpf}</b></section>
+        <button aria-label="Copiar CPF" onClick={() => void copy(cpf,'CPF copiado.')}>Copiar</button></div>}
       {address && <div><span aria-hidden="true">🏠</span><section><small>Endereço</small><b>{address}</b></section>
         <button aria-label="Copiar endereço" onClick={() => void copy(address,'Endereço copiado.')}>Copiar</button></div>}
       {!person.street && <button className="v3-address-warning" onClick={edit}>⚠️ Falta o endereço dela ›</button>}

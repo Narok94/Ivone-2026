@@ -1,6 +1,10 @@
 import type { Client } from '../types';
 export type ClientData = Omit<Client, 'id'>;
 export const clientFields: [keyof ClientData, string][] = [['fullName', 'nome'], ['phone', 'telefone'], ['email', 'e-mail'], ['cpf', 'CPF'], ['cep', 'CEP'], ['street', 'rua'], ['number', 'número'], ['complement', 'complemento'], ['neighborhood', 'bairro'], ['city', 'cidade'], ['state', 'estado'], ['observation', 'observações']];
+export function formatCpf(value: string) {
+  return value.replace(/\D/g, '').replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/\.(\d{3})(\d)/, '.$1.$2').replace(/^(\d{3}\.\d{3}\.\d{3})(\d+)$/, '$1-$2');
+}
 export function fieldValue(key: keyof ClientData, text: string) {
   const command = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const value = /^(?:nao informar|sem|limpar|pular)$/.test(command) ? '' : text.trim();

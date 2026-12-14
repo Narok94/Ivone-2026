@@ -179,7 +179,7 @@
 .report-screen .summary .mini small {font-size:12.5px}
 .report-screen .moves h3,.report-screen .notice h3 {font-weight:700}
 .report-screen .moves .move {padding-block:8px}
-.report-screen .moves .when {font-size:13px;margin-top:0}
+.report-screen .moves .when {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;margin-top:0}
 .report-screen .moves .who {display:block}
 .report-screen .report-back {font-size:16px}
 .report-layout {
