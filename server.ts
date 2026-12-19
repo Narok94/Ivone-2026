@@ -15,6 +15,7 @@ import loginHandler from './api/login.js';
 import clientsHandler from './api/clients.js';
 import salesHandler from './api/sales.js';
 import paymentsHandler from './api/payments.js';
+import cloudBackupHandler from './api/cloud-backup.js';
 import backupHandler from './api/backup.js';
 import operationsHandler from './api/operations.js';
 
@@ -71,6 +72,7 @@ export async function startServer({ sandbox = false, port = 3000, host = '0.0.0.
   app.all('/api/sales/:id', wrap(salesHandler));
   app.all('/api/payments', wrap(paymentsHandler));
   app.all('/api/payments/:id', wrap(paymentsHandler));
+  app.all('/api/cloud-backup', wrap(cloudBackupHandler));
   app.all('/api/backup', wrap(backupHandler));
   app.all('/api/operations', wrap(operationsHandler));
 

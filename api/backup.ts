@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { requireSession } from '../server/lib/session.js';
-import { FINANCIAL_LOCK, FinancialError } from '../server/lib/financial.js';
+import { lockForWrite, FinancialError } from '../server/lib/financial.js';
 import { insertBackup, readBackupRows, validateBackup } from '../server/lib/backup.js';
 import { pool } from './db.js';
 export default async function handler(req: any, res: any) {
@@ -27,7 +27,7 @@ export default async function handler(req: any, res: any) {
       await db.query('COMMIT');
       return res.json({ version: '2.0', timestamp: new Date().toISOString(), fingerprint: createHash('sha256').update(JSON.stringify(data)).digest('hex'), counts: { clients: clients.length, sales: sales.length, payments: payments.length, operations: operations.length }, data });
     }
-    await db.query('BEGIN'); await db.query('SELECT pg_advisory_xact_lock($1)', [FINANCIAL_LOCK]);
+    await db.query('BEGIN'); await lockForWrite(db);
     const existing = (await db.query('SELECT user_id,fingerprint FROM operacoes_financeiras WHERE operation_id=$1', [req.body.restoreId])).rows[0];
     if (existing) {
       if (existing.user_id !== String(session.user.id) || existing.fingerprint !== fingerprint) throw new FinancialError('Esta confirmação de restauração já foi utilizada.', 409);

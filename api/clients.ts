@@ -21,10 +21,18 @@ export default async function handler(req: any, res: any) {
     const c = req.body;
     if (req.method === 'DELETE' && c?.confirmed !== true) throw new FinancialError('Confirme a exclusão da cliente sem lançamentos.');
     if (['POST', 'PUT'].includes(req.method) && (typeof c?.fullName !== 'string' || !c.fullName.trim() || c.fullName.length > 300)) throw new FinancialError('Informe o nome da cliente.');
+    if (['POST', 'PUT'].includes(req.method)) {
+      try {
+        for (const key of ['cpf','cep'] as const) {
+          const value=c[key] ?? '';
+          if (typeof value !== 'string' || fieldValue(key,value) !== value.trim()) throw new Error('Confira o CPF e o CEP.');
+        }
+      } catch (error) { throw new FinancialError((error as Error).message); }
+    }
     if (c?.conversational === true && ['POST', 'PUT'].includes(req.method)) { try { validateClientData(Object.fromEntries(clientFields.map(([field]) => [field, c[field] ?? ''])) as any); } catch (e) { throw new FinancialError(e instanceof Error ? e.message : 'Confira os campos do cadastro.'); } }
     const result = await withFinancialLock(pool, async db => {
       if (req.method === 'PATCH') {
-        const columns = { fullName: 'full_name', phone: 'phone', cpf: 'cpf', street: 'street', number: 'number', neighborhood: 'neighborhood', complement: 'complement' } as const;
+        const columns = { fullName: 'full_name', phone: 'phone', cpf: 'cpf', cep: 'cep', street: 'street', number: 'number', neighborhood: 'neighborhood', complement: 'complement' } as const;
         const keys = Object.keys(c?.changes ?? {});
         if (c?.confirmed !== true || !keys.length || keys.some(k => !Object.hasOwn(columns, k))) throw new FinancialError('Confira as alterações.');
         const row = (await db.query('SELECT * FROM clientes WHERE id=$1 FOR UPDATE', [id])).rows[0];

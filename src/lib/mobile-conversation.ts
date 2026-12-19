@@ -405,7 +405,7 @@ function transitionReply(current: State, input: string, snapshot: Snapshot): Rep
       if (findClients(text, snapshot.clients).candidates.length) return choose(snapshot, 'statement', text);
       const range = period(text); return range ? answer(idle, history(snapshot, range)) : answer({ type: 'period', query: 'history' }, 'De qual período quer o histórico?', ['Hoje', 'Este mês', 'Todo o histórico', 'Cancelar']);
     }
-    if (/^(?:configuracoes|configuracao|ajustes)$/.test(clean)) return answer(idle, 'Posso mudar a preferência de tema, baixar um backup ou restaurar um arquivo. Diga o que deseja. Antes de restaurar, baixarei um backup atual e pedirei confirmação.');
+    if (/^(?:configuracoes|configuracao|ajustes)$/.test(clean)) return answer(idle, 'Posso mudar a preferência de tema, usar as opções avançadas de baixar ou restaurar um arquivo. Os backups automáticos ficam em Relatórios. Diga o que deseja. Antes de restaurar, baixarei um backup atual e pedirei confirmação.');
     if (/tema.*escuro|tema.*claro/.test(clean) || clean === 'claro' || clean === 'escuro') { const dark = /escuro/.test(clean); return answer({ type: 'theme', dark }, 'Posso alterar essa preferência?', confirmChoices, `Tema ${dark ? 'escuro' : 'claro'}. O chat mantém as cores florais.`); }
     if (/restaurar.*backup|restaurar.*arquivo|subir backup/.test(clean)) return answer({ type: 'attachment' }, 'Anexe o backup JSON. Vou conferir o arquivo e baixar um backup atual antes de pedir confirmação.', ['Anexar backup', 'Cancelar']);
     if (/backup/.test(clean)) return answer(idle, 'Vou baixar um backup dos registros atuais.', [], undefined, { type: 'backup' });

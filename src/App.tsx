@@ -1,4 +1,5 @@
 import React, { FC, useEffect, useState } from 'react';
+import { CloudBackup } from './components/CloudBackup';
 import MobileHome from './components/mobile/MobileHome';
 import { useData } from './contexto/DataContext';
 import { IvoneLayout } from './components/layout/IvoneLayout';
@@ -95,11 +96,12 @@ const App: FC = () => {
     if (!user) {
         return mobile ? <MobilePinLogin /> : <Login />;
     }
-    if (mobile) return <MobileHome />;
+    if (mobile) return <><MobileHome /><CloudBackup /></>;
 
     // Standard User View Logic
     return (
         <div className="relative min-h-screen">
+            <CloudBackup />
             <IvoneLayout 
                 activeView={activeView} 
                 setActiveView={(v) => navigate(v as View)} 

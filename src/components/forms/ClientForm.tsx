@@ -2,7 +2,8 @@ import React, { FC, useEffect, useRef, useState } from 'react';
 import { useData } from '../../contexto/DataContext';
 import { Button, Input, TextArea } from '../common';
 import { Client } from '../../types';
-import { validateClientData, type ClientData } from '../../lib/client-fields';
+import { maskedInput, type MaskName } from '../client-mask';
+import { fieldValue, validateClientData, type ClientData } from '../../lib/client-fields';
 
 export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; onDone: () => void; onSave?: (data: ClientData) => Promise<void>; onCancel?: () => void; onDirtyChange?: (dirty: boolean) => void; onBusyChange?: (busy: boolean) => void; pendingSave?: boolean }> = ({ client: existing, initialData, onDone, onSave, onCancel, onDirtyChange, onBusyChange, pendingSave }) => {
     const client = existing ?? (initialData ? { ...initialData, id: '' } : undefined);
@@ -42,37 +43,13 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
             .join(' ');
     };
 
-    const formatPhone = (value: string): string => {
-        if (!value) return '';
-        const digits = value.replace(/\D/g, '').slice(0, 11);
-        if (digits.length <= 2) return digits;
-        if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-        if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-        return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
-    };
-
-    const formatCep = (value: string): string => {
-        if (!value) return '';
-        return value
-            .replace(/\D/g, '')
-            .replace(/(\d{5})(\d)/, '$1-$2')
-            .slice(0, 9);
-    };
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        let finalValue = value;
-        if (name === 'fullName') {
-            finalValue = capitalizeWords(value);
-        } else if (name === 'phone') {
-            finalValue = formatPhone(value);
-        } else if (name === 'cep') {
-            finalValue = formatCep(value);
-        }
-        setFormData(prev => ({ ...prev, [name]: finalValue }));
+    function fieldChanged(name:string,value:string) {
+        setFormData(prev => ({ ...prev, [name]: name==='fullName'?capitalizeWords(value):value }));
         setSaveError('');
-        if (name === 'cep') { lookup.current++; setAddressProposal(null); setIsCepLoading(false); }
-    };
+        if (name === 'cep') { lookup.current++; setAddressProposal(null); setIsCepLoading(false); setCepError(''); }
+    }
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => fieldChanged(e.target.name,e.target.value);
+    const mask = (name:MaskName) => maskedInput(name,formData[name],value=>fieldChanged(name,value));
 
     const handleCepBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
         const cep = e.target.value.replace(/\D/g, '');
@@ -126,6 +103,8 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
         setIsSubmitting(true);
         setSaveError('');
         try {
+            fieldValue('cpf',formData.cpf);
+            fieldValue('cep',formData.cep);
             if (onSave) {
                 const valid = validateClientData(formData);
                 await onSave(valid);
@@ -144,7 +123,7 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
 
     if (onSave) {
         const locked = isSubmitting || pendingSave;
-        const input = (name: keyof ClientData, label: string, type = 'text') => <Input label={label} id={name} name={name} type={type} value={formData[name]} onChange={handleChange} onBlur={name === 'cep' ? handleCepBlur : undefined} required={name === 'fullName'} maxLength={name === 'fullName' ? 300 : name === 'cep' ? 9 : name === 'state' ? 2 : 1000} inputMode={['cep', 'cpf', 'number'].includes(name) ? 'numeric' : undefined} disabled={Boolean(locked)} />;
+        const input = (name: keyof ClientData, label: string, type = 'text') => <Input label={label} id={name} name={name} type={type} value={formData[name]} onChange={handleChange} onBlur={name === 'cep' ? handleCepBlur : undefined} required={name === 'fullName'} maxLength={name === 'fullName' ? 300 : name === 'cep' ? 9 : name === 'state' ? 2 : 1000} inputMode={['cep', 'cpf', 'number'].includes(name) ? 'numeric' : undefined} disabled={Boolean(locked)} {...(name==='cpf' || name==='cep' || name==='phone' ? mask(name) : {})} />;
         return <form onSubmit={handleSubmit} className="client-modal-form">
             <fieldset disabled={Boolean(locked)}><legend>Dados pessoais</legend><div className="client-form-grid">{input('fullName', 'Nome Completo')}{input('phone', 'Telefone', 'tel')}{input('email', 'E-mail', 'email')}{input('cpf', 'CPF')}</div></fieldset>
             <fieldset disabled={Boolean(locked)}><legend>Endereço</legend><div className="client-form-grid">{input('cep', 'CEP')}{input('street', 'Rua / Logradouro')}{input('number', 'Número')}{input('complement', 'Complemento')}{input('neighborhood', 'Bairro')}{input('city', 'Cidade')}{input('state', 'Estado (UF)')}</div>
@@ -162,7 +141,7 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <div className="md:col-span-1">
-                    <Input label="CEP" id="cep" name="cep" value={formData.cep} onChange={handleChange} onBlur={handleCepBlur} maxLength={9} placeholder="00000-000" />
+                    <Input label="CEP" id="cep" name="cep" {...mask('cep')} onBlur={handleCepBlur} maxLength={9} placeholder="00000-000" />
                     {isCepLoading && <p className="text-sm text-gray-500 mt-1">Buscando endereço...</p>}
                     {cepError && <p className="text-sm text-red-500 mt-1">{cepError}</p>}
                 </div>
@@ -184,7 +163,7 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
                 <Input label="Estado (UF)" id="state" name="state" value={formData.state} onChange={handleChange} maxLength={2} />
             </div>
             
-            <Input label="Telefone" id="phone" name="phone" type="tel" value={formData.phone} onChange={handleChange} maxLength={15} />
+            <Input label="Telefone" id="phone" name="phone" type="tel" {...mask('phone')} />
             <div>
                 <Input label="E-mail" id="email" name="email" type="email" value={formData.email} onChange={handleChange} />
                 <div className="flex gap-2 mt-1.5 flex-wrap">
@@ -200,7 +179,7 @@ export const ClientForm: FC<{ client?: Client | null; initialData?: ClientData; 
                     ))}
                 </div>
             </div>
-            <Input label="CPF" id="cpf" name="cpf" value={formData.cpf} onChange={handleChange} />
+            <Input label="CPF" id="cpf" name="cpf" {...mask('cpf')} />
             <TextArea label="Observação" id="observation" name="observation" value={formData.observation} onChange={handleChange} />
             <div className="flex justify-end pt-4">
                 {saveError && <p role="alert" className="text-rose-700">{saveError}</p>}

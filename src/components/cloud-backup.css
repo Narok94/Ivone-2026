@@ -1,0 +1,17 @@
+.cloud-backup {margin:auto;width:min(420px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid #e5c8d6;border-radius:20px;background:#fffafa;color:#381729;padding:22px;font-family:'DM Sans Variable',system-ui,sans-serif}
+.cloud-backup::backdrop {background:#30132488}
+.cloud-backup[open] {display:grid;gap:15px}
+.cloud-backup header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cloud-backup h2 {font:700 26px/1.15 'Playfair Display Variable',Georgia,serif;margin:0}
+.cloud-backup button,.cloud-backup input {border:1px solid #dab6c8;background:white;color:#6e2046;padding:11px 14px;border-radius:12px;font:inherit}
+.cloud-backup button {font-weight:700;min-height:44px}
+.cloud-backup input {display:block;width:100%;margin-top:6px}
+.cloud-backup button:disabled {opacity:.55}
+.cloud-backup .cloud-primary {background:#8e1751;color:#fff}
+.cloud-backup .cloud-danger {background:#9e2332;color:#fff}
+.cloud-backup .cloud-warning,.cloud-backup [role=alert] {padding:12px;background:#fff0f0;border-left:4px solid #af273b;color:#832435}
+.cloud-backup ul {list-style:none;padding:0;display:grid;gap:8px}
+.cloud-backup li button {width:100%;text-align:left}
+.cloud-backup small {display:block;font-size:14px;color:#735868}
+
+.report-screen .cloud-launch {min-height:44px;justify-self:start;color:#77294d;text-decoration:underline;text-underline-offset:3px}

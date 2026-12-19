@@ -4,7 +4,8 @@ import type { Client } from '../../types';
 import { useData } from '../../contexto/DataContext';
 import { clientBalance, currency } from '../../lib/finance';
 import { apiFetch } from '../../lib/api';
-import { fieldValue, formatCpf } from '../../lib/client-fields';
+import { maskedInput } from '../client-mask';
+import { fieldValue, formatCpf, formatPhone, formatCep } from '../../lib/client-fields';
 
 export function ClientPicker({ onSelect, onCreate }: { onSelect: (person: Client) => void; onCreate?: () => void }) {
   const { sales, payments, dataError } = useData();
@@ -43,17 +44,19 @@ export function ClientPicker({ onSelect, onCreate }: { onSelect: (person: Client
 export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onBack: () => void; onSaved: (person: Client) => void }) {
   const [name, setName] = useState(person?.fullName ?? '');
   const [phone, setPhone] = useState(person?.phone ?? '');
-  const [cpf, setCpf] = useState(formatCpf(person?.cpf ?? ''));
+  const [cpf, setCpf] = useState(person?.cpf ?? '');
+  const [cep, setCep] = useState(person?.cep ?? '');
   const [address, setAddress] = useState({ street:person?.street ?? '', number:person?.number ?? '', neighborhood:person?.neighborhood ?? '', complement:person?.complement ?? '' });
   const addressKeys = ['street','number','neighborhood','complement'] as const;
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [error, setError] = useState('');
-  const changes: Partial<Pick<Client, 'fullName' | 'phone' | 'cpf' | keyof typeof address>> = {};
+  const changes: Partial<Pick<Client, 'fullName' | 'phone' | 'cpf' | 'cep' | keyof typeof address>> = {};
   if (name.trim() !== person?.fullName) changes.fullName = name.trim();
-  if (phone.trim() !== person?.phone) changes.phone = phone.trim();
-  if (cpf !== formatCpf(person?.cpf ?? '')) changes.cpf = cpf.replace(/\D/g, '');
+  if (formatPhone(phone) !== formatPhone(person?.phone ?? '')) changes.phone = phone.trim();
+  if (formatCep(cep) !== formatCep(person?.cep ?? '')) changes.cep = cep;
+  if (formatCpf(cpf) !== formatCpf(person?.cpf ?? '')) changes.cpf = cpf.replace(/\D/g, '');
   for (const key of addressKeys) if (address[key].trim() !== (person?.[key] ?? '')) changes[key] = address[key].trim();
   function addressField(key: keyof typeof address, label:string) {
     return <label>{label}<input maxLength={1000} value={address[key]} onChange={e => setAddress({...address,[key]:e.target.value})}/></label>;
@@ -61,7 +64,8 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
   function check() {
     try {
       if (changes.fullName !== undefined) fieldValue('fullName', changes.fullName);
-      if (cpf && cpf.replace(/\D/g, '').length !== 11) throw new Error('Informe os 11 dígitos do CPF ou deixe em branco.');
+      fieldValue('cpf',cpf);
+      fieldValue('cep',cep);
       if (changes.phone !== undefined) fieldValue('phone', changes.phone);
       for (const key of addressKeys) fieldValue(key, address[key]);
       setError(''); setReview(true);
@@ -72,7 +76,7 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
     busy.current = true; setSaving(true); setError('');
     try {
       const body = person ? { changes, expected: Object.fromEntries(Object.keys(changes).map(key => [key, person[key as keyof Client]])), confirmed: true }
-        : { fullName: name.trim(), phone: phone.trim(), cpf: cpf.replace(/\D/g, ''), ...Object.fromEntries(addressKeys.map(key => [key, address[key].trim()])), conversational: true, confirmed: true };
+        : { fullName: name.trim(), phone: phone.trim(), cep, cpf: cpf.replace(/\D/g, ''), ...Object.fromEntries(addressKeys.map(key => [key, address[key].trim()])), conversational: true, confirmed: true };
       const saved = await (await apiFetch('/api/clients' + (person ? '?id=' + person.id : ''), { method: person ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
       onSaved(saved);
     } catch (e) { setError((e as Error).message); }
@@ -81,14 +85,15 @@ export function ClientEditor({ person, onBack, onSaved }: { person?: Client; onB
   return <>
     <button className="v3-back" disabled={saving} onClick={() => review ? setReview(false) : onBack()}>‹ Voltar</button>
     <h1>{review ? 'Confira o cadastro' : person ? 'Editar cliente' : 'Nova cliente'}</h1>
-    {review ? <div className="v3-card"><strong>{name}</strong><p>{phone || 'Sem telefone informado'}</p>{cpf && <p>CPF · {cpf}</p>}<p>{addressKeys.map(key => address[key]).filter(Boolean).join(' · ')}</p></div> : <>
+    {review ? <div className="v3-card"><strong>{name}</strong><p>{formatPhone(phone) || 'Sem telefone informado'}</p>{cpf && <p>CPF · {formatCpf(cpf)}</p>}{cep && <p>CEP · {formatCep(cep)}</p>}<p>{addressKeys.map(key => address[key]).filter(Boolean).join(' · ')}</p></div> : <>
       <p>Preencha com calma. O endereço ajuda na cobrança. 🌸</p>
       <label>Nome completo<input autoComplete="name" value={name} maxLength={300} onChange={e => setName(e.target.value)}/></label>
-      <label>Telefone (opcional)<input type="tel" autoComplete="tel" value={phone} maxLength={25} onChange={e => setPhone(e.target.value)}/></label>
-      <label>CPF (opcional)<input inputMode="numeric" aria-describedby="cpf-help" value={cpf} onChange={e => { setCpf(formatCpf(e.target.value)); setError(''); }}/></label>
+      <label>Telefone (opcional)<input type="tel" autoComplete="tel" {...maskedInput('phone',phone,setPhone)}/></label>
+      <label>CPF (opcional)<input aria-describedby="cpf-help" {...maskedInput('cpf',cpf,value=>{setCpf(value);setError('');})}/></label>
       <small id="cpf-help">Ajuda na cobrança, se ela quiser passar.</small>
       <div className="v3-street">{addressField('street','Rua')}{addressField('number','Número')}</div>
       {addressField('neighborhood','Bairro')}{addressField('complement','Referência (se quiser)')}
+      <label>CEP (opcional)<input autoComplete="postal-code" {...maskedInput('cep',cep,value=>{setCep(value);setError('');})}/></label>
     </>}
     {error && <p role="alert">{error}</p>}
     <footer className="v3-footer"><button className="v3-primary" disabled={saving || !name.trim() || !Object.keys(changes).length} onClick={review ? save : check}>{saving ? 'Salvando…' : review ? 'Confirmar cadastro' : 'Revisar cadastro'}</button>{!name.trim() && <small>Digite o nome para continuar</small>}</footer>

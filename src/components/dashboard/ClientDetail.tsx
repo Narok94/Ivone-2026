@@ -1,3 +1,4 @@
+import { formatCep, formatCpf, formatPhone } from '../../lib/client-fields';
 import React, { FC, useState, useMemo } from 'react';
 import { useData } from '../../contexto/DataContext';
 import { Card, Button, Modal } from '../common';
@@ -61,12 +62,13 @@ export const ClientDetail: FC<{ clientId: string; onNavigate: (view: View, clien
                 <div className="flex justify-between items-start flex-wrap gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-rose-800">{client.fullName}</h1>
-                        <p className="text-gray-600">{client.phone}</p>
+                        <p className="text-gray-600">{formatPhone(client.phone)}</p>
+                        {client.cpf && <p>CPF · {formatCpf(client.cpf)}</p>}
+                        {client.cep && <p>CEP · {formatCep(client.cep)}</p>}
                         {client.street && (
                             <div className="mt-2 text-gray-600">
                                 <p>{`${client.street}, ${client.number}`}</p>
                                 <p>{`${client.neighborhood} - ${client.city}/${client.state}`}</p>
-                                <p>{`CEP: ${client.cep}`}</p>
                             </div>
                         )}
                     </div>

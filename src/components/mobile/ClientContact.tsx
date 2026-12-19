@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { Client, Sale } from '../../types';
 import { ApiError, apiFetch } from '../../lib/api';
-import { formatCpf } from '../../lib/client-fields';
+import { formatCpf, formatPhone, formatCep } from '../../lib/client-fields';
 import { dueLabel } from '../../lib/due-dates';
 import { validDate } from '../../lib/finance';
 
@@ -13,10 +13,10 @@ export function ClientContact({ person, due, edit, refresh }: {
   const [value,setValue] = useState('');
   const [busy,setBusy] = useState(false);
   const cpf = formatCpf(person.cpf);
-  const phone = person.phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+  const phone = formatPhone(person.phone);
   const address = [[person.street,person.number].filter(Boolean).join(', '),
     [person.neighborhood,person.complement].filter(Boolean).join(' · '),
-    [person.city,person.state,person.cep].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+    [person.city,person.state,formatCep(person.cep)].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
 
   async function copy(text:string, success:string) {
     try {

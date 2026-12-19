@@ -21,7 +21,7 @@ export function validateBackup(body: any) {
   if (data.operations !== undefined && !Array.isArray(data.operations)) throw new FinancialError('Controle de operações inválido.');
   const operationIds = new Set<string>();
   for (const row of data.operations ?? []) {
-    if (!uuid(row.operation_id) || operationIds.has(row.operation_id) || typeof row.user_id !== 'string' || !row.user_id || !/^[a-f\d]{64}$/.test(row.fingerprint) || !row.result || typeof row.result !== 'object') throw new FinancialError('Controle de operações inválido.');
+    if (row.result?.kind === 'cloud-restore' || !uuid(row.operation_id) || operationIds.has(row.operation_id) || typeof row.user_id !== 'string' || !row.user_id || !/^[a-f\d]{64}$/.test(row.fingerprint) || !row.result || typeof row.result !== 'object') throw new FinancialError('Controle de operações inválido.');
     operationIds.add(row.operation_id);
   }
   return data;
@@ -31,7 +31,7 @@ export async function readBackupRows(db: any) {
   const sales = (await db.query('SELECT *,due_date::text AS due_date,sale_date::text AS sale_date FROM vendas ORDER BY id')).rows;
   const payments = (await db.query('SELECT *,payment_date::text AS payment_date FROM pagamentos ORDER BY id')).rows;
   const present = (await db.query("SELECT to_regclass('public.operacoes_financeiras') AS present")).rows[0]?.present;
-  const operations = present ? (await db.query('SELECT * FROM operacoes_financeiras ORDER BY operation_id')).rows : [];
+  const operations = present ? (await db.query("SELECT * FROM operacoes_financeiras WHERE result->>'kind' IS DISTINCT FROM 'cloud-restore' ORDER BY operation_id")).rows : [];
   const data = { clients, sales, payments, operations }; validateBackup(data); return data;
 }
 export async function insertBackup(db: any, data: any) {

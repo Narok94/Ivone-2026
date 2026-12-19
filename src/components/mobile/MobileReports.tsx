@@ -1,3 +1,4 @@
+import { BackupButton } from '../CloudBackup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bell, CalendarDays, Check, ChevronRight, Crown, History, LogOut, ReceiptText, Search, ShoppingBag, Trophy, UsersRound, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
@@ -114,5 +115,6 @@ export function Reports({page,go,rows,day,sales,scheduled,balances,select,error,
       {(page==='products' || page==='buyers') && <><span className="period">{new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'))}</span>
         <section className="card listcard">{ranking.map((r,i)=><div className="move" key={r.id}><span className="medal">{i+1}</span><span><b className="who">{r.name}</b>
           <small className="when">{r.count} {page==='products' ? (r.count===1?'vendido':'vendidos') : (r.count===1?'compra no mês':'compras no mês')}</small></span><b className="val minus">{currency(r.value)}</b></div>)}
-          {!ranking.length && <p>Nenhuma venda neste mês.</p>}</section></>}</>}</div></>;
+          {!ranking.length && <p>Nenhuma venda neste mês.</p>}</section></>}</>}
+      {page==='reports' && <BackupButton />}</div></>;
 }

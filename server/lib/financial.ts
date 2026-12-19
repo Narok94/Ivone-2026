@@ -1,3 +1,4 @@
+import { restoreStatus } from './cloud-backup.js';
 import { createHash } from 'node:crypto';
 import { cents, clientBalance, decimal, FinancialOperation, FinancialResult, lineTotal, MAX_CENTS, sumCents, today, validDate } from '../../src/lib/finance.js';
 export class FinancialError extends Error { constructor(message: string, public status = 400) { super(message); } }
@@ -34,11 +35,15 @@ export function validateOperation(raw: any): FinancialOperation {
 }
 export const saleRow = (r: any) => ({ id: r.id, clientId: r.client_id, dueDate: r.due_date ?? null, saleDate: typeof r.sale_date === 'string' ? r.sale_date.slice(0, 10) : r.sale_date.toISOString().slice(0, 10), productName: r.product_name, productCode: r.product_code ?? '', quantity: r.quantity, unitPrice: Number(decimal(cents(r.unit_price))), total: Number(decimal(cents(r.total))), observation: r.observation ?? '' });
 export const paymentRow = (r: any) => ({ id: r.id, clientId: r.client_id, paymentDate: typeof r.payment_date === 'string' ? r.payment_date.slice(0, 10) : r.payment_date.toISOString().slice(0, 10), amount: Number(decimal(cents(r.amount))), observation: r.observation ?? '' });
+export async function lockForWrite(db:any) {
+  await db.query('SELECT pg_advisory_xact_lock($1)', [FINANCIAL_LOCK]);
+  if ((await restoreStatus(db,true))?.state === 'pending') throw new FinancialError('Recuperando backup. Aguarde para fazer lançamentos.',423);
+}
 export const FINANCIAL_LOCK = 754631;
 export async function withFinancialLock<T>(pool: any, work: (db: any) => Promise<T>): Promise<T> {
   const db = await pool.connect();
   let discard = false;
-  try { await db.query('BEGIN'); await db.query('SELECT pg_advisory_xact_lock($1)', [FINANCIAL_LOCK]); const result = await work(db); await db.query('COMMIT'); return result; }
+  try { await db.query('BEGIN'); await lockForWrite(db); const result = await work(db); await db.query('COMMIT'); return result; }
   catch (error) { discard = true; try { await db.query('ROLLBACK'); } catch {} throw error; }
   finally { db.release(discard ? new Error('Transaction failed') : undefined); }
 }
@@ -87,7 +92,7 @@ export async function executeFinancial(pool: any, userId: string, raw: unknown):
   try {
     await db.query('BEGIN');
     // Small single-owner application: serializes financial changes and restores.
-    await db.query('SELECT pg_advisory_xact_lock($1)', [FINANCIAL_LOCK]);
+    await lockForWrite(db);
     const receipt = (await db.query('SELECT user_id, fingerprint, result FROM operacoes_financeiras WHERE operation_id=$1', [op.operationId])).rows[0];
     if (receipt) {
       if (receipt.user_id !== String(userId) || receipt.fingerprint !== hash) throw new FinancialError('Esta confirmação já foi usada com outros dados.', 409);
